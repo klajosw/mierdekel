@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STOP-TOKEN // LAB — Budapest Urban Data Index</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lab: {
+                            bg: '#0b0d10',
+                            panel: '#12151a',
+                            border: '#222730',
+                            accent: '#ff4f00', // International Orange / Lab Accent
+                            cyan: '#00e5ff',   // Danube Cyan
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            muted: '#8b949e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0d10;
+            color: #e6edf3;
+            overflow-x: hidden;
+        }
+        .light body {
+            background-color: #f6f5f2;
+            color: #111827;
+        }
+        .tech-grid {
+            background-size: 32px 32px;
+            background-image: 
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        }
+        .light .tech-grid {
+            background-image: 
+                linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+        }
+        .district-poly {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            stroke-width: 1.5;
+        }
+        .district-poly:hover {
+            filter: brightness(1.25);
+            stroke: #ffffff;
+            stroke-width: 2.5;
+        }
+        .district-poly.selected {
+            stroke: #ff4f00 !important;
+            stroke-width: 3 !important;
+            filter: drop-shadow(0 0 8px rgba(255, 79, 0, 0.45));
+        }
+        .danube-river {
+            fill: none;
+            stroke: #00e5ff;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.35));
+            pointer-events: none;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0d10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #222730;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff4f00;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.25); }
+        }
+        .live-dot {
+            animation: pulse-dot 2s infinite ease-in-out;
+        }
+        .leaflet-container {
+            background-color: #0b0d10 !important;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+            background-color: #12151a !important;
+            color: #e6edf3 !important;
+            border: 1px solid #222730;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7);
+            border-radius: 0.5rem;
+        }
+        .leaflet-control-zoom a {
+            background-color: #12151a !important;
+            color: #e6edf3 !important;
+            border-color: #222730 !important;
+        }
+        .leaflet-control-zoom a:hover {
+            background-color: #222730 !important;
+            color: #ff4f00 !important;
+        }
+        .leaflet-control-attribution {
+            background: rgba(11, 13, 16, 0.8) !important;
+            color: #8b949e !important;
+            font-size: 10px !important;
+        }
+        .leaflet-control-attribution a {
+            color: #00e5ff !important;
+        }
+        .bp-marker-label {
+            background: rgba(11, 13, 16, 0.88);
+            border: 1px solid #222730;
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .bp-marker-label.selected-label {
+            border-color: #ff4f00;
+            background: #ff4f00;
+            color: #ffffff;
+        }
+        /* Hardveresen gyorsított sötét szűrő a kulcsmentes utcai térképcsempékhez */
+        .lab-dark-map-tiles {
+            filter: invert(100%) hue-rotate(185deg) brightness(92%) contrast(95%) saturate(80%);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-lab-accent selection:text-white tech-grid min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 border-b border-lab-border bg-[#0b0d10]/90 backdrop-blur-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+            <!-- Left Brand & Breadcrumb -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 font-mono text-xs sm:text-sm tracking-tight">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-lab-accent inline-block"></span>
+                    <span class="font-bold text-white tracking-wider">BUDAPEST // VÁROSI ADATLABOR</span>
+                </div>
+                <span class="text-lab-border hidden md:inline">|</span>
+                <div class="hidden md:flex items-center gap-2 font-mono text-xs text-lab-muted">
+                    <span>47.4979° N, 19.0402° E</span>
+                    <span class="text-lab-border">•</span>
+                    <span class="flex items-center gap-1.5 text-emerald-400">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+                        TELEMETRY: ONLINE
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right Controls: View Switchers & JSON Inspector -->
+            <div class="flex items-center gap-2 sm:gap-3 font-mono text-xs">
+                <div class="hidden lg:flex items-center gap-3 px-3 py-1 rounded bg-lab-panel border border-lab-border text-lab-muted">
+                    <span>DUNA (BP): <strong class="text-lab-cyan" id="header-water-level">342 cm</strong></span>
+                    <span>•</span>
+                    <span>AQI: <strong class="text-emerald-400" id="header-aqi">28 (Jó)</strong></span>
+                    <span>•</span>
+                    <span id="live-clock">12:00:00 CET</span>
+                </div>
+
+                <button id="btn-machine-view" class="px-3 py-1.5 rounded bg-lab-panel hover:bg-lab-border border border-lab-border text-gray-200 transition flex items-center gap-1.5" title="Nyers JSON adatstruktúra és szerkesztő">
+                    <span class="text-lab-accent">{ }</span>
+                    <span>JSON / Machine View</span>
+                </button>
+
+                <button id="btn-simulate" class="px-3 py-1.5 rounded bg-lab-accent/15 hover:bg-lab-accent/25 border border-lab-accent/40 text-lab-accent transition flex items-center gap-1.5">
+                    <span>↻</span>
+                    <span class="hidden sm:inline">Szimuláció</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        
+        <!-- Intro & Editorial Header -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end border-b border-lab-border pb-6">
+            <div class="lg:col-span-8 space-y-2">
+                <div class="inline-flex items-center gap-2 font-mono text-xs text-lab-accent uppercase tracking-widest">
+                    <span>Városi Adatmodell & Kerületi Index</span>
+                    <span>—</span>
+                    <span>KSH / BKK / OpenData Szintézis</span>
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-white">
+                    Budapest <span class="font-light text-lab-muted">számokban, rétegekben.</span>
+                </h1>
+                <p class="text-sm sm:text-base text-lab-muted max-w-3xl leading-relaxed">
+                    Interaktív városi adatlabor Budapest 23 kerületének demográfiai, ingatlanpiaci, zöldfelületi és mobilitási mutatóiról. Minden adat egyetlen strukturált <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-lab-panel border border-lab-border text-lab-cyan">JSON</code> adatmodellből épül fel, valós időben szűrhető és összevethető Buda, Pest és Csepel térségeire.
+                </p>
+            </div>
+            <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-2 font-mono text-xs">
+                <button data-zone="ALL" class="zone-filter-btn active px-3.5 py-2 rounded border border-lab-accent bg-lab-accent text-white font-semibold transition">
+                    ÖSSZES (23)
+                </button>
+                <button data-zone="Buda" class="zone-filter-btn px-3.5 py-2 rounded border border-lab-border bg-lab-panel text-lab-muted hover:text-white transition">
+                    BUDA (6)
+                </button>
+                <button data-zone="Pest" class="zone-filter-btn px-3.5 py-2 rounded border border-lab-border bg-lab-panel text-lab-muted hover:text-white transition">
+                    PEST (16)
+                </button>
+                <button data-zone="Csepel" class="zone-filter-btn px-3.5 py-2 rounded border border-lab-border bg-lab-panel text-lab-muted hover:text-white transition">
+                    CSEPEL (1)
+                </button>
+            </div>
+        </section>
+
+        <!-- Macro KPIs Row -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="macro-kpi-grid">
+            <!-- Populated dynamically via JS from JSON -->
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left 7 Cols: Interactive Cartogram & OpenStreetMap Leaflet Map -->
+            <div class="lg:col-span-7 bg-lab-panel border border-lab-border rounded-xl p-4 sm:p-6 flex flex-col justify-between space-y-4">
+                
+                <!-- Map Top Bar: Layer Switcher & Map Engine Switcher -->
+                <div class="flex flex-col gap-3 border-b border-lab-border pb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted uppercase block">Térképi motor & Réteg (OpenStreetMap / Leaflet JS)</span>
+                            <h2 class="text-lg font-semibold text-white" id="map-layer-title">Népsűrűség (fő / km²)</h2>
+                        </div>
+
+                        <!-- Map View Mode Switcher (OSM vs SVG Cartogram) -->
+                        <div class="flex items-center gap-1.5 bg-[#0b0d10] p-1 rounded-lg border border-lab-border font-mono text-xs">
+                            <button id="btn-mode-osm" class="px-2.5 py-1 rounded bg-lab-cyan/20 text-lab-cyan border border-lab-cyan/40 font-semibold transition flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-lab-cyan"></span>
+                                <span>OpenStreetMap (Leaflet)</span>
+                            </button>
+                            <button id="btn-mode-svg" class="px-2.5 py-1 rounded text-lab-muted hover:text-white transition">
+                                <span>SVG Kartogram</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <!-- Metric Layer Buttons -->
+                        <div class="flex flex-wrap gap-1.5 font-mono text-xs" id="metric-layer-buttons">
+                            <button data-metric="density" class="metric-btn px-2.5 py-1.5 rounded bg-lab-accent text-white font-medium transition">Népsűrűség</button>
+                            <button data-metric="priceM2" class="metric-btn px-2.5 py-1.5 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition">Átlagár (M Ft/m²)</button>
+                            <button data-metric="greenRatio" class="metric-btn px-2.5 py-1.5 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition">Zöldfelület (%)</button>
+                            <button data-metric="transitScore" class="metric-btn px-2.5 py-1.5 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition">BKK Index</button>
+                        </div>
+
+                        <!-- OSM Tile Style & Reset Controls -->
+                        <div id="osm-sub-controls" class="flex items-center gap-1.5 font-mono text-[11px]">
+                            <button id="btn-tile-dark" class="px-2 py-1 rounded bg-lab-border text-white border border-lab-border transition" title="Sötét adatlabor utcai térképréteg">Sötét Utcai</button>
+                            <button id="btn-tile-standard" class="px-2 py-1 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition" title="Világos részletes utcai térképréteg">Világos Utcai</button>
+                            <button id="btn-tile-topo" class="px-2 py-1 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition" title="Domborzati és topográfiai térképréteg">Domborzati (Topo)</button>
+                            <button id="btn-osm-reset" class="px-2 py-1 rounded bg-[#0b0d10] text-lab-cyan hover:bg-lab-border border border-lab-border transition" title="Térkép középre igazítása">⌖ BP Közép</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Map Container (Holds both Leaflet OSM Map and SVG Cartogram) -->
+                <div class="relative w-full aspect-[4/3] sm:aspect-[16/11] bg-[#0b0d10] rounded-lg border border-lab-border overflow-hidden flex items-center justify-center">
+                    
+                    <!-- Top-left Map Legend Overlay -->
+                    <div class="absolute top-3 left-3 z-[400] bg-lab-panel/90 backdrop-blur border border-lab-border rounded-lg p-2.5 font-mono text-[11px] space-y-1.5 pointer-events-none shadow-lg">
+                        <div class="text-lab-muted uppercase tracking-wider" id="legend-metric-name">Népsűrűség skála</div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm inline-block" style="background:#1e293b"></span>
+                            <span id="legend-min">Alacsony</span>
+                            <span class="text-lab-muted">→</span>
+                            <span class="w-3 h-3 rounded-sm inline-block" style="background:#38bdf8"></span>
+                            <span class="text-lab-muted">→</span>
+                            <span class="w-3 h-3 rounded-sm inline-block" style="background:#ff4f00"></span>
+                            <span id="legend-max">Magas</span>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1 border-t border-lab-border/60 text-lab-cyan">
+                            <span class="w-4 h-0.5 bg-lab-cyan inline-block"></span>
+                            <span>Duna folyam & Kerületi csomópontok</span>
+                        </div>
+                    </div>
+
+                    <!-- Top-right Hovered Quick Readout -->
+                    <div id="map-hover-badge" class="absolute top-3 right-14 z-[400] bg-lab-panel/95 backdrop-blur border border-lab-border rounded-lg px-3 py-2 font-mono text-xs hidden shadow-lg pointer-events-none">
+                        <div class="text-lab-accent font-bold" id="hover-district-name">V. Kerület</div>
+                        <div class="text-white" id="hover-district-val">14 200 fő/km²</div>
+                    </div>
+
+                    <!-- 1. OpenStreetMap / Leaflet Map Div (Default Active) -->
+                    <div id="osm-leaflet-map" class="w-full h-full z-10"></div>
+
+                    <!-- 2. Budapest Geometric District Map SVG (Toggled via button) -->
+                    <svg id="budapest-svg" viewBox="0 0 700 560" class="w-full h-full max-h-[520px] select-none p-2 hidden">
+                        <defs>
+                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+                        <!-- District Polygons Group -->
+                        <g id="svg-districts-layer"></g>
+                        <!-- Danube River Path -->
+                        <path class="danube-river" stroke-width="7" d="M 325,15 C 325,75 320,120 315,175 C 310,225 303,265 307,315 C 312,360 302,415 292,545" />
+                        <!-- District Roman Numeral Labels Group -->
+                        <g id="svg-labels-layer" class="pointer-events-none font-mono text-[11px] font-bold fill-white"></g>
+                    </svg>
+                </div>
+
+                <!-- Map Footer Note -->
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-lab-muted pt-1">
+                    <span>TIPP: Kattints bármelyik kerületre az OpenStreetMap térképen vagy válts az SVG kartogramra!</span>
+                    <span id="active-selection-indicator" class="text-lab-accent">Kiválasztva: V. kerület (Belváros-Lipótváros)</span>
+                </div>
+            </div>
+
+            <!-- Right 5 Cols: Selected District Deep-Dive & Multimodal Split -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Selected District Profile Card -->
+                <div class="bg-lab-panel border border-lab-border rounded-xl p-5 sm:p-6 space-y-5 relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-4 border-b border-lab-border pb-4">
+                        <div>
+                            <div class="flex items-center gap-2 font-mono text-xs">
+                                <span id="detail-zone-badge" class="px-2 py-0.5 rounded bg-lab-cyan/15 text-lab-cyan border border-lab-cyan/30 font-semibold">PEST</span>
+                                <span class="text-lab-muted" id="detail-id-code">ID: BP-05</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">
+                                <span id="detail-roman" class="text-lab-accent">V.</span> <span id="detail-name">Belváros-Lipótváros</span>
+                            </h2>
+                        </div>
+                        <div class="text-right font-mono">
+                            <span class="text-xs text-lab-muted block">NÉPESSÉG</span>
+                            <span class="text-xl font-bold text-white" id="detail-pop">21 931 fő</span>
+                        </div>
+                    </div>
+
+                    <!-- 4 Key District Metrics Grid -->
+                    <div class="grid grid-cols-2 gap-3 font-mono">
+                        <div class="p-3 rounded-lg bg-[#0b0d10] border border-lab-border">
+                            <span class="text-[11px] text-lab-muted uppercase block">Terület & Sűrűség</span>
+                            <div class="text-base font-bold text-white mt-0.5" id="detail-density">8 468 fő/km²</div>
+                            <div class="text-xs text-lab-muted mt-0.5" id="detail-area">Terület: 2.59 km²</div>
+                        </div>
+                        <div class="p-3 rounded-lg bg-[#0b0d10] border border-lab-border">
+                            <span class="text-[11px] text-lab-muted uppercase block">Ingatlan Átlagár</span>
+                            <div class="text-base font-bold text-lab-accent mt-0.5" id="detail-price">1.92 M Ft/m²</div>
+                            <div class="text-xs text-lab-muted mt-0.5" id="detail-price-vs-avg">+49% a BP átlaghoz</div>
+                        </div>
+                        <div class="p-3 rounded-lg bg-[#0b0d10] border border-lab-border">
+                            <span class="text-[11px] text-lab-muted uppercase block">Zöldfelület Arány</span>
+                            <div class="text-base font-bold text-emerald-400 mt-0.5" id="detail-green">11.4 %</div>
+                            <div class="w-full bg-lab-border h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="detail-green-bar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 11.4%"></div>
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-lg bg-[#0b0d10] border border-lab-border">
+                            <span class="text-[11px] text-lab-muted uppercase block">BKK Elérhetőség</span>
+                            <div class="text-base font-bold text-lab-cyan mt-0.5" id="detail-transit">99 / 100</div>
+                            <div class="w-full bg-lab-border h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="detail-transit-bar" class="bg-lab-cyan h-full rounded-full transition-all duration-300" style="width: 99%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Context / Landmarks & Character -->
+                    <div class="space-y-3 pt-1">
+                        <div class="flex items-center justify-between text-xs font-mono">
+                            <span class="text-lab-muted uppercase">Városszerkezeti karakter & Csomópontok</span>
+                            <span id="detail-stations" class="text-amber-400">14 BKK / MOL Bubi bázis</span>
+                        </div>
+                        <p id="detail-landmarks" class="text-sm text-gray-300 bg-[#0b0d10] p-3 rounded-lg border border-lab-border leading-relaxed">
+                            Országház, Szent István-bazilika, Deák Ferenc tér, Dunakorzó. Igazgatási, pénzügyi és turisztikai magterület.
+                        </p>
+                    </div>
+
+                    <!-- Live Mini JSON Snippet for Selected District -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between font-mono text-[11px] text-lab-muted">
+                            <span>KERÜLETI OBJEKTUM (JSON PAYLOAD)</span>
+                            <button id="btn-copy-district-json" class="text-lab-accent hover:underline">Másolás</button>
+                        </div>
+                        <pre id="detail-json-preview" class="p-3 rounded-lg bg-[#07090b] border border-lab-border font-mono text-[11px] text-emerald-400 overflow-x-auto leading-relaxed max-h-40"></pre>
+                    </div>
+                </div>
+
+                <!-- Budapest Modal Split & Transit Telemetry Card -->
+                <div class="bg-lab-panel border border-lab-border rounded-xl p-5 sm:p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="font-mono text-xs text-lab-muted uppercase">Mobilitási Megoszlás (Modal Split)</span>
+                            <h3 class="text-base font-semibold text-white">Hogyan közlekedik Budapest?</h3>
+                        </div>
+                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-lab-border text-gray-300">BKK 2026</span>
+                    </div>
+
+                    <!-- Stacked Progress Bar -->
+                    <div class="h-4 w-full rounded-md overflow-hidden flex gap-0.5 bg-[#0b0d10] p-0.5 border border-lab-border" id="modal-split-bar">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Legend List -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs pt-1" id="modal-split-legend">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left 5 Cols: Scatter Correlation / Top-Bottom Ranking -->
+            <div class="lg:col-span-5 bg-lab-panel border border-lab-border rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                <div class="flex items-center justify-between border-b border-lab-border pb-3">
+                    <div>
+                        <span class="font-mono text-xs text-lab-muted uppercase">Korrelációs mátrix</span>
+                        <h3 class="text-lg font-semibold text-white">Zöldfelület (%) vs. Ingatlanár (M Ft/m²)</h3>
+                    </div>
+                    <span class="font-mono text-xs text-lab-accent">r = 0.64</span>
+                </div>
+
+                <!-- Interactive SVG Scatter Plot -->
+                <div class="w-full aspect-[16/10] bg-[#0b0d10] rounded-lg border border-lab-border p-3 relative">
+                    <svg id="scatter-svg" viewBox="0 0 460 280" class="w-full h-full overflow-visible"></svg>
+                </div>
+
+                <p class="text-xs text-lab-muted font-mono leading-relaxed">
+                    MEGFIGYELÉS: A budai hegyvidéki kerületek (II., XII.) egyszerre mutatnak kiemelkedő zöldfelületi arányt és prémium négyzetméterárakat, míg a belső pesti kerületek (V., VI., VII.) alacsony zöldarány mellett is magas árszintet tartanak a központi elhelyezkedés miatt.
+                </p>
+            </div>
+
+            <!-- Right 7 Cols: Hourly Urban Pulse (Traffic vs Transit vs Energy/Activity) -->
+            <div class="lg:col-span-7 bg-lab-panel border border-lab-border rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-lab-border pb-3">
+                    <div>
+                        <span class="font-mono text-xs text-lab-muted uppercase">24 Órás Városi Pulzus (Idősoros JSON)</span>
+                        <h3 class="text-lg font-semibold text-white">BKK Utasforgalom & Közúti Terhelés NapiCiklusa</h3>
+                    </div>
+                    <div class="flex items-center gap-4 font-mono text-xs">
+                        <span class="flex items-center gap-1.5 text-lab-cyan">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-lab-cyan inline-block"></span> BKK Tömegközlekedés (%)
+                        </span>
+                        <span class="flex items-center gap-1.5 text-lab-accent">
+                            <span class="w-2.5 h-2.5 rounded-sm bg-lab-accent inline-block"></span> Közúti telítettség (%)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="w-full aspect-[16/7] bg-[#0b0d10] rounded-lg border border-lab-border p-4 relative">
+                    <svg id="pulse-svg" viewBox="0 0 640 240" class="w-full h-full overflow-visible"></svg>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 font-mono text-xs">
+                    <div class="p-2.5 rounded bg-[#0b0d10] border border-lab-border">
+                        <span class="text-lab-muted block">REGGELI CSÚCS</span>
+                        <strong class="text-white">07:30 – 08:45 (94%)</strong>
+                    </div>
+                    <div class="p-2.5 rounded bg-[#0b0d10] border border-lab-border">
+                        <span class="text-lab-muted block">DÉLUTÁNI CSÚCS</span>
+                        <strong class="text-white">16:30 – 18:00 (98%)</strong>
+                    </div>
+                    <div class="p-2.5 rounded bg-[#0b0d10] border border-lab-border">
+                        <span class="text-lab-muted block">ÉJSZAKAI HÁLÓZAT</span>
+                        <strong class="text-lab-cyan">42 aktív BKK járat</strong>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-lab-panel border border-lab-border rounded-xl overflow-hidden">
+            <div class="p-4 sm:p-6 border-b border-lab-border flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="font-mono text-xs text-lab-muted uppercase">Teljes Adattábla (23 Kerület)</span>
+                    <h2 class="text-xl font-bold text-white">Strukturált Kerületi Összehasonlító Mátrix</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="relative font-mono text-xs">
+                        <input id="table-search" type="text" placeholder="Keresés (pl. Újbuda, XI, Országház)..." 
+                            class="w-64 sm:w-72 px-3 py-2 rounded-lg bg-[#0b0d10] border border-lab-border text-white placeholder-lab-muted focus:outline-none focus:border-lab-accent">
+                    </div>
+                    <button id="btn-export-csv" class="px-3 py-2 rounded-lg bg-[#0b0d10] hover:bg-lab-border border border-lab-border font-mono text-xs text-gray-200 transition">
+                        ↓ CSV / JSON Másolás
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse font-mono text-xs">
+                    <thead>
+                        <tr class="border-b border-lab-border bg-[#0b0d10] text-lab-muted uppercase">
+                            <th class="py-3.5 px-4 cursor-pointer hover:text-white" data-sort="id">Ker. ↕</th>
+                            <th class="py-3.5 px-4 cursor-pointer hover:text-white" data-sort="name">Megnevezés ↕</th>
+                            <th class="py-3.5 px-4 cursor-pointer hover:text-white" data-sort="zone">Térség ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="population">Népesség (fő) ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="area">Terület (km²) ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="density">Népsűrűség ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="priceM2">Átlagár (M Ft/m²) ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="greenRatio">Zöldarány (%) ↕</th>
+                            <th class="py-3.5 px-4 text-right cursor-pointer hover:text-white" data-sort="transitScore">BKK Index ↕</th>
+                        </tr>
+                    </thead>
+                    <tbody id="district-table-body" class="divide-y divide-lab-border/60">
+                        <!-- Populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="json-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-lab-panel border border-lab-border rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-lab-border flex items-center justify-between bg-[#0b0d10]">
+                <div class="flex items-center gap-2 font-mono text-xs">
+                    <span class="px-2 py-0.5 bg-lab-accent text-white font-bold rounded-sm">MACHINE VIEW</span>
+                    <span class="text-white font-semibold">budapest_urban_dataset.json</span>
+                    <span class="text-lab-muted hidden sm:inline">— Élőben szerkeszthető JSON adatforrás</span>
+                </div>
+                <button id="btn-close-modal" class="font-mono text-xs px-2.5 py-1 rounded border border-lab-border text-lab-muted hover:text-white">
+                    [ESC / Bezárás]
+                </button>
+            </div>
+            
+            <div class="p-4 bg-[#07090b] flex-1 overflow-hidden flex flex-col space-y-2">
+                <div class="flex items-center justify-between text-xs font-mono text-lab-muted">
+                    <span>Módosítsd bármelyik értéket a JSON-ban, majd kattints az "Adatmodell Frissítése" gombra!</span>
+                    <span id="json-status-msg" class="text-emerald-400">✓ Érvényes JSON séma</span>
+                </div>
+                <textarea id="raw-json-editor" spellcheck="false" class="w-full flex-1 bg-[#0b0d10] border border-lab-border rounded-lg p-4 font-mono text-xs text-emerald-400 focus:outline-none focus:border-lab-accent resize-none leading-relaxed"></textarea>
+            </div>
+
+            <div class="p-4 border-t border-lab-border bg-[#0b0d10] flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
+                <button id="btn-reset-json" class="px-3 py-2 rounded border border-lab-border text-lab-muted hover:text-white transition">
+                    Alapértelmezett JSON visszaállítása
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-copy-full-json" class="px-3 py-2 rounded bg-lab-panel border border-lab-border text-white hover:border-lab-accent transition">
+                        Teljes JSON másolása
+                    </button>
+                    <button id="btn-apply-json" class="px-4 py-2 rounded bg-lab-accent text-white font-semibold hover:brightness-110 transition">
+                        Adatmodell Frissítése & Újrarajzolás
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-lab-accent text-white font-mono text-xs shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        Másolva a vágólapra!
+    </div>
+
+    <footer class="border-t border-lab-border mt-12 py-6 bg-[#0b0d10] font-mono text-xs text-lab-muted">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-lab-accent"></span>
+                <span>BUDAPEST VÁROSI ADATLABOR — (HTML5 / CSS / JS / JSON)</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Adatforrás szintézis: KSH, BKK OpenData, Ingatlanpiaci Index</span>
+                <span>•</span>
+                <span>2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <script id="budapest-json-schema" type="application/json">
+{
+  "metadata": {
+    "city": "Budapest",
+    "country": "Magyarország",
+    "coordinates": [47.4979, 19.0402],
+    "lastUpdated": "2026-10-14",
+    "currency": "HUF",
+    "macroKPIs": [
+      { "id": "pop", "label": "Népesség (főváros)", "value": "1 686 224", "unit": "fő", "delta": "-0.3% / év", "accent": "white" },
+      { "id": "aggl", "label": "Agglomerációval", "value": "2 985 000", "unit": "fő", "delta": "+0.8% / év", "accent": "cyan" },
+      { "id": "area", "label": "Városterület", "value": "525.2", "unit": "km²", "delta": "23 kerület", "accent": "white" },
+      { "id": "bkk", "label": "Napi BKK utazás", "value": "3.84M", "unit": "utazás/nap", "delta": "4 metróvonal", "accent": "emerald" },
+      { "id": "price", "label": "Átlagos m² ár", "value": "1.29M", "unit": "Ft / m²", "delta": "+9.4% YoY", "accent": "orange" },
+      { "id": "baths", "label": "Termál & Gyógyvíz", "value": "118", "unit": "forrás", "delta": "70M liter/nap", "accent": "amber" }
+    ],
+    "modalSplit": [
+      { "mode": "BKK Közösségi", "share": 47, "color": "#00e5ff" },
+      { "mode": "Személygépkocsi", "share": 33, "color": "#ff4f00" },
+      { "mode": "Gyalogos", "share": 14, "color": "#10b981" },
+      { "mode": "Kerékpár / Bubi", "share": 6, "color": "#f59e0b" }
+    ],
+    "hourlyPulse": [
+      { "hour": "00", "bkk": 12, "road": 15 },
+      { "hour": "02", "bkk": 6, "road": 8 },
+      { "hour": "04", "bkk": 14, "road": 12 },
+      { "hour": "06", "bkk": 58, "road": 52 },
+      { "hour": "08", "bkk": 96, "road": 92 },
+      { "hour": "10", "bkk": 64, "road": 68 },
+      { "hour": "12", "bkk": 68, "road": 72 },
+      { "hour": "14", "bkk": 74, "road": 76 },
+      { "hour": "16", "bkk": 94, "road": 95 },
+      { "hour": "18", "bkk": 88, "road": 89 },
+      { "hour": "20", "bkk": 48, "road": 52 },
+      { "hour": "22", "bkk": 28, "road": 29 }
+    ]
+  },
+  "districts": [
+    {
+      "id": 1, "roman": "I.", "name": "Budavár", "zone": "Buda",
+      "lat": 47.4962, "lng": 19.0345,
+      "population": 23685, "area": 3.41, "density": 6946, "priceM2": 1.84, "greenRatio": 36.2, "transitScore": 94, "bubiStations": 9,
+      "landmarks": "Budai Várnegyed, Halászbástya, Gellért-hegy északi lejtő, Vérmező, Széll Kálmán tér kapuja.",
+      "poly": "255,215 302,215 300,295 255,295", "labelPos": [278, 258]
+    },
+    {
+      "id": 2, "roman": "II.", "name": "Rózsadomb & Hűvösvölgy", "zone": "Buda",
+      "lat": 47.5325, "lng": 18.9950,
+      "population": 86940, "area": 36.34, "density": 2392, "priceM2": 1.78, "greenRatio": 64.5, "transitScore": 84, "bubiStations": 11,
+      "landmarks": "Millenáris Park, Rózsadomb, Hűvösvölgy, Gül Baba türbéje, Budai Tájvédelmi Körzet.",
+      "poly": "85,125 235,125 255,215 160,235 85,215", "labelPos": [170, 175]
+    },
+    {
+      "id": 3, "roman": "III.", "name": "Óbuda-Békásmegyer", "zone": "Buda",
+      "lat": 47.5685, "lng": 19.0380,
+      "population": 127480, "area": 39.70, "density": 3211, "priceM2": 1.24, "greenRatio": 48.0, "transitScore": 82, "bubiStations": 14,
+      "landmarks": "Aquincum, Római-part, Óbudai-sziget, Flórián tér, Hármashatár-hegy.",
+      "poly": "140,20 315,20 310,175 255,215 235,125 140,125", "labelPos": [235, 90]
+    },
+    {
+      "id": 4, "roman": "IV.", "name": "Újpest", "zone": "Pest",
+      "lat": 47.5735, "lng": 19.0945,
+      "population": 94820, "area": 18.82, "density": 5038, "priceM2": 1.06, "greenRatio": 29.4, "transitScore": 85, "bubiStations": 8,
+      "landmarks": "Újpesti Városháza, Népsziget északi csúcs, Víztorony, Káposztásmegyer, M3 metró végállomás.",
+      "poly": "335,20 465,20 465,125 330,125", "labelPos": [400, 75]
+    },
+    {
+      "id": 5, "roman": "V.", "name": "Belváros-Lipótváros", "zone": "Pest",
+      "lat": 47.4985, "lng": 19.0505,
+      "population": 21931, "area": 2.59, "density": 8468, "priceM2": 1.92, "greenRatio": 11.4, "transitScore": 99, "bubiStations": 18,
+      "landmarks": "Országház, Szent István-bazilika, Szabadság tér, Deák Ferenc tér, Váci utca, Dunakorzó.",
+      "poly": "320,215 362,215 362,295 318,295", "labelPos": [341, 258]
+    },
+    {
+      "id": 6, "roman": "VI.", "name": "Terézváros", "zone": "Pest",
+      "lat": 47.5085, "lng": 19.0655,
+      "population": 35410, "area": 2.38, "density": 14878, "priceM2": 1.54, "greenRatio": 8.5, "transitScore": 98, "bubiStations": 13,
+      "landmarks": "Andrássy út (UNESCO), Magyar Állami Operaház, Oktogon, Nyugati pályaudvar, Liszt Ferenc tér.",
+      "poly": "362,205 415,190 415,242 362,248", "labelPos": [388, 224]
+    },
+    {
+      "id": 7, "roman": "VII.", "name": "Erzsébetváros", "zone": "Pest",
+      "lat": 47.5005, "lng": 19.0725,
+      "population": 48920, "area": 2.09, "density": 23407, "priceM2": 1.41, "greenRatio": 7.2, "transitScore": 97, "bubiStations": 14,
+      "landmarks": "Dohány utcai Zsinagóga, Gozsdu-udvar, Klauzál tér, Keleti pályaudvar kapuja, Belső-Erzsébetváros.",
+      "poly": "362,248 425,242 425,282 362,282", "labelPos": [393, 265]
+    },
+    {
+      "id": 8, "roman": "VIII.", "name": "Józsefváros", "zone": "Pest",
+      "lat": 47.4890, "lng": 19.0820,
+      "population": 70450, "area": 6.85, "density": 10285, "priceM2": 1.18, "greenRatio": 15.8, "transitScore": 95, "bubiStations": 16,
+      "landmarks": "Magyar Nemzeti Múzeum, Palotanegyed, Corvin-negyed, Füvészkert, Orczy-park.",
+      "poly": "362,282 445,282 445,332 362,322", "labelPos": [403, 307]
+    },
+    {
+      "id": 9, "roman": "IX.", "name": "Ferencváros", "zone": "Pest",
+      "lat": 47.4720, "lng": 19.0800,
+      "population": 59210, "area": 12.53, "density": 4725, "priceM2": 1.36, "greenRatio": 22.4, "transitScore": 93, "bubiStations": 15,
+      "landmarks": "Müpa, Nemzeti Színház, Ráday utca, Nagyvásárcsarnok, Semmelweis & Corvinus campusok.",
+      "poly": "318,295 362,295 362,322 415,332 400,400 322,385", "labelPos": [362, 355]
+    },
+    {
+      "id": 10, "roman": "X.", "name": "Kőbánya", "zone": "Pest",
+      "lat": 47.4820, "lng": 19.1450,
+      "population": 75610, "area": 32.49, "density": 2327, "priceM2": 0.94, "greenRatio": 38.6, "transitScore": 81, "bubiStations": 6,
+      "landmarks": "Népliget, Óhegy park, Kőbányai pincerendszer, Hungexpo, Szent László-templom.",
+      "poly": "445,260 555,250 555,355 445,332", "labelPos": [500, 300]
+    },
+    {
+      "id": 11, "roman": "XI.", "name": "Újbuda", "zone": "Buda",
+      "lat": 47.4660, "lng": 19.0280,
+      "population": 149850, "area": 33.49, "density": 4474, "priceM2": 1.48, "greenRatio": 42.1, "transitScore": 92, "bubiStations": 22,
+      "landmarks": "Gellért-hegy déli oldal, BME & ELTE Lágymányosi Campus, Kopaszi-gát, Feneketlen-tó, M4 metró.",
+      "poly": "165,295 300,295 295,415 165,400", "labelPos": [235, 352]
+    },
+    {
+      "id": 12, "roman": "XII.", "name": "Hegyvidék", "zone": "Buda",
+      "lat": 47.4980, "lng": 18.9850,
+      "population": 56890, "area": 26.68, "density": 2132, "priceM2": 1.81, "greenRatio": 68.4, "transitScore": 83, "bubiStations": 7,
+      "landmarks": "Normafa, János-hegyi Erzsébet-kilátó, Fogaskerekű, MOM Park, Zugligeti Libegő.",
+      "poly": "75,215 160,235 255,215 255,295 165,295 75,310", "labelPos": [165, 265]
+    },
+    {
+      "id": 13, "roman": "XIII.", "name": "Angyalföld & Újlipótváros", "zone": "Pest",
+      "lat": 47.5320, "lng": 19.0680,
+      "population": 123950, "area": 13.44, "density": 9222, "priceM2": 1.49, "greenRatio": 26.8, "transitScore": 94, "bubiStations": 21,
+      "landmarks": "Margit-sziget, Pozsonyi út, Szent István park, Váci úti irodafolyosó, Béke tér.",
+      "poly": "330,125 415,125 415,190 362,205 320,215", "labelPos": [368, 165]
+    },
+    {
+      "id": 14, "roman": "XIV.", "name": "Zugló", "zone": "Pest",
+      "lat": 47.5180, "lng": 19.1180,
+      "population": 118740, "area": 18.13, "density": 6549, "priceM2": 1.26, "greenRatio": 41.2, "transitScore": 89, "bubiStations": 14,
+      "landmarks": "Városliget, Hősök tere, Széchenyi Gyógyfürdő, Magyar Zene Háza, Puskás Aréna.",
+      "poly": "415,165 515,165 515,255 425,260 415,190", "labelPos": [468, 212]
+    },
+    {
+      "id": 15, "roman": "XV.", "name": "Rákospalota-Pestújhely", "zone": "Pest",
+      "lat": 47.5580, "lng": 19.1380,
+      "population": 76420, "area": 26.94, "density": 2837, "priceM2": 0.98, "greenRatio": 35.1, "transitScore": 78, "bubiStations": 3,
+      "landmarks": "Rákospalotai Múzeum, Újpalotai Víztoronyház, Szilas-patak menti zöldfolyosó.",
+      "poly": "465,55 585,55 585,165 415,165 415,125 465,125", "labelPos": [515, 112]
+    },
+    {
+      "id": 16, "roman": "XVI.", "name": "Árpádföld-Mátyásföld", "zone": "Pest",
+      "lat": 47.5180, "lng": 19.1850,
+      "population": 73810, "area": 33.51, "density": 2203, "priceM2": 1.15, "greenRatio": 52.3, "transitScore": 76, "bubiStations": 2,
+      "landmarks": "Erzsébetliget, Naplás-tó, Sashalmi kilátó, kertvárosi villanegyedek.",
+      "poly": "515,165 655,155 655,255 555,250 515,255", "labelPos": [588, 208]
+    },
+    {
+      "id": 17, "roman": "XVII.", "name": "Rákosmente", "zone": "Pest",
+      "lat": 47.4780, "lng": 19.2550,
+      "population": 87920, "area": 54.82, "density": 1604, "priceM2": 0.96, "greenRatio": 55.8, "transitScore": 72, "bubiStations": 1,
+      "landmarks": "Merzse-mocsár Természetvédelmi Terület, Rákos-patak, Népkert, Budapest legnagyobb területű kerülete.",
+      "poly": "555,250 675,255 665,395 555,355", "labelPos": [615, 315]
+    },
+    {
+      "id": 18, "roman": "XVIII.", "name": "Pestszentlőrinc-Pestszentimre", "zone": "Pest",
+      "lat": 47.4320, "lng": 19.1850,
+      "population": 101420, "area": 38.60, "density": 2627, "priceM2": 0.99, "greenRatio": 44.0, "transitScore": 77, "bubiStations": 2,
+      "landmarks": "Liszt Ferenc Nemzetközi Repülőtér (BUD) térsége, Péterhalmi-erdő, Bókay-kert.",
+      "poly": "475,350 555,355 625,415 585,515 475,465", "labelPos": [540, 428]
+    },
+    {
+      "id": 19, "roman": "XIX.", "name": "Kispest", "zone": "Pest",
+      "lat": 47.4520, "lng": 19.1380,
+      "population": 56840, "area": 9.38, "density": 6060, "priceM2": 1.04, "greenRatio": 31.5, "transitScore": 86, "bubiStations": 4,
+      "landmarks": "Wekerletelep (Kós Károly tér), Kőbánya-Kispest metró- és vasúti csomópont.",
+      "poly": "415,332 475,340 475,415 400,400", "labelPos": [442, 372]
+    },
+    {
+      "id": 20, "roman": "XX.", "name": "Pesterzsébet", "zone": "Pest",
+      "lat": 47.4340, "lng": 19.1080,
+      "population": 61420, "area": 12.19, "density": 5039, "priceM2": 0.93, "greenRatio": 28.9, "transitScore": 81, "bubiStations": 3,
+      "landmarks": "Pesterzsébeti Jódos-Sós Gyógyfürdő, Gubacsi híd, Ráckevei-Duna-ág sétány.",
+      "poly": "355,390 400,400 475,415 445,465 355,455", "labelPos": [408, 430]
+    },
+    {
+      "id": 21, "roman": "XXI.", "name": "Csepel", "zone": "Csepel",
+      "lat": 47.4250, "lng": 19.0680,
+      "population": 71850, "area": 25.75, "density": 2790, "priceM2": 0.91, "greenRatio": 39.4, "transitScore": 79, "bubiStations": 2,
+      "landmarks": "Csepel-sziget északi csúcsa, Kis-Duna-part, Csepel Művek ipartörténeti zóna, H7 HÉV.",
+      "poly": "308,400 348,400 348,525 300,525", "labelPos": [326, 462]
+    },
+    {
+      "id": 22, "roman": "XXII.", "name": "Budafok-Tétény", "zone": "Buda",
+      "lat": 47.4220, "lng": 19.0180,
+      "population": 56920, "area": 34.25, "density": 1662, "priceM2": 1.16, "greenRatio": 51.2, "transitScore": 78, "bubiStations": 3,
+      "landmarks": "Budafoki borpincék és pezsgőgyártás, Nagytétényi Kastélymúzeum, Memento Park, Kamaraerdő.",
+      "poly": "165,400 295,415 285,535 165,515", "labelPos": [230, 468]
+    },
+    {
+      "id": 23, "roman": "XXIII.", "name": "Soroksár", "zone": "Pest",
+      "lat": 47.3980, "lng": 19.1240,
+      "population": 23688, "area": 40.77, "density": 581, "priceM2": 0.89, "greenRatio": 59.2, "transitScore": 71, "bubiStations": 1,
+      "landmarks": "Soroksári Botanikus Kert, Molnár-sziget, Ráckevei-Duna, dél-pesti logisztikai zóna.",
+      "poly": "355,455 475,465 525,535 355,535", "labelPos": [432, 502]
+    }
+  ]
+}
+    </script>
+
+    <script>
+        (function() {
+            // --- 1. STATE INITIALIZATION ---
+            const rawDefaultJson = document.getElementById('budapest-json-schema').textContent.trim();
+            let appData = JSON.parse(rawDefaultJson);
+
+            let currentMetric = 'density'; // 'density' | 'priceM2' | 'greenRatio' | 'transitScore'
+            let currentZoneFilter = 'ALL'; // 'ALL' | 'Buda' | 'Pest' | 'Csepel'
+            let selectedDistrictId = 5;    // Default V. kerület
+            let tableSortField = 'id';
+            let tableSortAsc = true;
+            let searchQuery = '';
+            let activeMapMode = 'OSM';     // 'OSM' | 'SVG'
+
+            // --- LEAFLET / OPENSTREETMAP STATE ---
+            let leafletMap = null;
+            let tileLayerDark = null;
+            let tileLayerStandard = null;
+            let tileLayerTopo = null;
+            let osmDistrictLayerGroup = null;
+            let currentTileStyle = 'dark';
+
+            const metricMeta = {
+                density: {
+                    title: 'Népsűrűség (fő / km²)',
+                    unit: 'fő/km²',
+                    format: (v) => v.toLocaleString('hu-HU') + ' fő/km²',
+                    colorStops: ['#162032', '#0284c7', '#ff4f00']
+                },
+                priceM2: {
+                    title: 'Ingatlan Átlagár (M Ft / m²)',
+                    unit: 'M Ft/m²',
+                    format: (v) => v.toFixed(2) + ' M Ft/m²',
+                    colorStops: ['#1e293b', '#f59e0b', '#ff4f00']
+                },
+                greenRatio: {
+                    title: 'Zöldfelület Arány (%)',
+                    unit: '%',
+                    format: (v) => v.toFixed(1) + ' %',
+                    colorStops: ['#1f2937', '#059669', '#10b981']
+                },
+                transitScore: {
+                    title: 'BKK Közösségi Közlekedési Index (0–100)',
+                    unit: '/ 100',
+                    format: (v) => v + ' / 100',
+                    colorStops: ['#1e293b', '#0891b2', '#00e5ff']
+                }
+            };
+
+            // --- 2. COLOR INTERPOLATION HELPER ---
+            function hexToRgb(hex) {
+                const clean = hex.replace('#', '');
+                const num = parseInt(clean, 16);
+                return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+            }
+
+            function interpolateColor(val, min, max, stops) {
+                const ratio = Math.max(0, Math.min(1, (val - min) / (max - min || 1)));
+                let c1, c2, localRatio;
+                if (ratio < 0.5) {
+                    c1 = hexToRgb(stops[0]);
+                    c2 = hexToRgb(stops[1]);
+                    localRatio = ratio * 2;
+                } else {
+                    c1 = hexToRgb(stops[1]);
+                    c2 = hexToRgb(stops[2]);
+                    localRatio = (ratio - 0.5) * 2;
+                }
+                const r = Math.round(c1[0] + (c2[0] - c1[0]) * localRatio);
+                const g = Math.round(c1[1] + (c2[1] - c1[1]) * localRatio);
+                const b = Math.round(c1[2] + (c2[2] - c1[2]) * localRatio);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+
+            // --- 3. RENDER MACRO KPIs & MODAL SPLIT ---
+            function renderMacroKPIs() {
+                const container = document.getElementById('macro-kpi-grid');
+                const accentClasses = {
+                    white: 'text-white',
+                    cyan: 'text-lab-cyan',
+                    emerald: 'text-emerald-400',
+                    orange: 'text-lab-accent',
+                    amber: 'text-amber-400'
+                };
+                container.innerHTML = appData.metadata.macroKPIs.map(kpi => `
+                    <div class="bg-lab-panel border border-lab-border rounded-xl p-4 flex flex-col justify-between">
+                        <span class="font-mono text-[11px] text-lab-muted uppercase tracking-wider">${kpi.label}</span>
+                        <div class="my-1.5 flex items-baseline gap-1.5">
+                            <span class="font-mono text-2xl sm:text-3xl font-bold ${accentClasses[kpi.accent] || 'text-white'}">${kpi.value}</span>
+                        </div>
+                        <div class="flex items-center justify-between font-mono text-[11px] text-lab-muted pt-1 border-t border-lab-border/60">
+                            <span>${kpi.unit}</span>
+                            <span class="text-gray-300">${kpi.delta}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Modal Split Bar & Legend
+                const splitBar = document.getElementById('modal-split-bar');
+                const splitLegend = document.getElementById('modal-split-legend');
+                splitBar.innerHTML = appData.metadata.modalSplit.map(item => `
+                    <div style="width: ${item.share}%; background-color: ${item.color}" class="h-full first:rounded-l last:rounded-r transition-all duration-500" title="${item.mode}: ${item.share}%"></div>
+                `).join('');
+
+                splitLegend.innerHTML = appData.metadata.modalSplit.map(item => `
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${item.color}"></span>
+                        <div class="truncate">
+                            <div class="text-white font-semibold">${item.share}%</div>
+                            <div class="text-[10px] text-lab-muted truncate">${item.mode}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // --- 4A. INITIALIZE & RENDER OPENSTREETMAP (LEAFLET JS) ---
+            function initLeafletMap() {
+                if (leafletMap || typeof L === 'undefined') return;
+
+                leafletMap = L.map('osm-leaflet-map', {
+                    center: [47.4979, 19.0650],
+                    zoom: 11,
+                    minZoom: 10,
+                    maxZoom: 18,
+                    zoomControl: false
+                });
+
+                L.control.zoom({ position: 'topright' }).addTo(leafletMap);
+
+                // 100% Ingyenes, API-kulcsot SOHA nem kérő és iFrame-ben sem blokkolt Esri/OSM MapServer rétegek:
+                // 1. Sötét Utcai (Esri World Street Map + sötét adatlabor CSS szűrő, garantáltan API-kulcs nélkül)
+                tileLayerDark = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Térkép &copy; Esri, OpenStreetMap közreműködők',
+                    maxZoom: 18,
+                    className: 'lab-dark-map-tiles'
+                });
+
+                // 2. Világos Utcai (Esri World Street Map - Részletes utcai térkép API-kulcs nélkül)
+                tileLayerStandard = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Térkép &copy; Esri, OpenStreetMap közreműködők',
+                    maxZoom: 18
+                });
+
+                // 3. Domborzati / Topográfiai térkép (Esri World Topographic Map - Budai-hegység és Duna-völgy domborzattal)
+                tileLayerTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Domborzat &copy; Esri, USGS, OpenStreetMap',
+                    maxZoom: 18
+                });
+
+                tileLayerDark.addTo(leafletMap);
+
+                // Subtle Danube River vector line overlay on OpenStreetMap
+                const danubeCoords = [
+                    [47.6050, 19.0510],
+                    [47.5650, 19.0490],
+                    [47.5350, 19.0480],
+                    [47.5120, 19.0450],
+                    [47.4980, 19.0450],
+                    [47.4850, 19.0520],
+                    [47.4680, 19.0600],
+                    [47.4350, 19.0480],
+                    [47.3880, 19.0350]
+                ];
+                L.polyline(danubeCoords, {
+                    color: '#00e5ff',
+                    weight: 3,
+                    opacity: 0.45,
+                    dashArray: '6, 6',
+                    interactive: false
+                }).addTo(leafletMap);
+
+                osmDistrictLayerGroup = L.layerGroup().addTo(leafletMap);
+            }
+
+            function renderLeafletMarkers() {
+                if (!leafletMap) initLeafletMap();
+                if (!leafletMap || !osmDistrictLayerGroup) return;
+
+                osmDistrictLayerGroup.clearLayers();
+
+                const meta = metricMeta[currentMetric];
+                const values = appData.districts.map(d => d[currentMetric]);
+                const minVal = Math.min(...values);
+                const maxVal = Math.max(...values);
+
+                appData.districts.forEach(d => {
+                    if (typeof d.lat !== 'number' || typeof d.lng !== 'number') return;
+
+                    const isZoneMatch = currentZoneFilter === 'ALL' || d.zone === currentZoneFilter;
+                    const isSelected = d.id === selectedDistrictId;
+                    const fillColor = interpolateColor(d[currentMetric], minVal, maxVal, meta.colorStops);
+
+                    // Calculate proportional radius based on metric value
+                    const ratio = Math.max(0, Math.min(1, (d[currentMetric] - minVal) / (maxVal - minVal || 1)));
+                    const baseRadius = 11 + ratio * 15;
+                    const radius = isSelected ? baseRadius + 4 : baseRadius;
+
+                    // Outer pulse ring for currently selected district
+                    if (isSelected) {
+                        L.circleMarker([d.lat, d.lng], {
+                            radius: radius + 7,
+                            fillColor: '#ff4f00',
+                            fillOpacity: 0.18,
+                            color: '#ff4f00',
+                            weight: 1.5,
+                            dashArray: '3, 3',
+                            interactive: false
+                        }).addTo(osmDistrictLayerGroup);
+                    }
+
+                    // Main district choropleth bubble marker on OpenStreetMap
+                    const marker = L.circleMarker([d.lat, d.lng], {
+                        radius: radius,
+                        fillColor: fillColor,
+                        fillOpacity: isZoneMatch ? (isSelected ? 0.95 : 0.82) : 0.15,
+                        color: isSelected ? '#ff4f00' : '#ffffff',
+                        weight: isSelected ? 3 : 1.5,
+                        opacity: isZoneMatch ? 1 : 0.25
+                    });
+
+                    // Permanent Roman Numeral badge label
+                    if (isZoneMatch) {
+                        marker.bindTooltip(d.roman, {
+                            permanent: true,
+                            direction: 'center',
+                            className: `bp-marker-label ${isSelected ? 'selected-label' : ''}`
+                        });
+                    }
+
+                    // Rich popup HTML on click/inspect
+                    const popupContent = `
+                        <div class="font-mono text-xs space-y-1.5 min-w-[190px]">
+                            <div class="flex items-center justify-between border-b border-[#222730] pb-1">
+                                <span class="font-bold text-[#ff4f00]">${d.roman} ${d.name}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0b0d10] text-[#00e5ff]">${d.zone}</span>
+                            </div>
+                            <div class="text-gray-300 flex justify-between">
+                                <span>Aktív réteg:</span>
+                                <strong class="text-white">${meta.format(d[currentMetric])}</strong>
+                            </div>
+                            <div class="text-gray-400 flex justify-between text-[11px]">
+                                <span>Népesség:</span>
+                                <span>${d.population.toLocaleString('hu-HU')} fő</span>
+                            </div>
+                            <div class="text-gray-400 flex justify-between text-[11px]">
+                                <span>Átlagár:</span>
+                                <span class="text-[#ff4f00]">${d.priceM2.toFixed(2)} M Ft/m²</span>
+                            </div>
+                            <div class="text-gray-400 flex justify-between text-[11px]">
+                                <span>Zöldarány / BKK:</span>
+                                <span class="text-emerald-400">${d.greenRatio}% | ${d.transitScore}/100</span>
+                            </div>
+                        </div>
+                    `;
+                    marker.bindPopup(popupContent, { closeButton: false, offset: [0, -6] });
+
+                    marker.on('click', () => {
+                        selectedDistrictId = d.id;
+                        updateAllViews();
+                        marker.openPopup();
+                    });
+
+                    marker.on('mouseover', () => {
+                        const badge = document.getElementById('map-hover-badge');
+                        document.getElementById('hover-district-name').textContent = `${d.roman} ${d.name}`;
+                        document.getElementById('hover-district-val').textContent = meta.format(d[currentMetric]);
+                        badge.classList.remove('hidden');
+                    });
+
+                    marker.on('mouseout', () => {
+                        document.getElementById('map-hover-badge').classList.add('hidden');
+                    });
+
+                    marker.addTo(osmDistrictLayerGroup);
+                });
+            }
+
+            // --- 4B. RENDER INTERACTIVE SVG MAP ---
+            function renderMap() {
+                const polyGroup = document.getElementById('svg-districts-layer');
+                const labelGroup = document.getElementById('svg-labels-layer');
+                const meta = metricMeta[currentMetric];
+
+                document.getElementById('map-layer-title').textContent = meta.title;
+                document.getElementById('legend-metric-name').textContent = meta.title;
+
+                const values = appData.districts.map(d => d[currentMetric]);
+                const minVal = Math.min(...values);
+                const maxVal = Math.max(...values);
+
+                document.getElementById('legend-min').textContent = minVal.toLocaleString('hu-HU');
+                document.getElementById('legend-max').textContent = maxVal.toLocaleString('hu-HU');
+
+                polyGroup.innerHTML = '';
+                labelGroup.innerHTML = '';
+
+                appData.districts.forEach(d => {
+                    const isZoneMatch = currentZoneFilter === 'ALL' || d.zone === currentZoneFilter;
+                    const fillColor = interpolateColor(d[currentMetric], minVal, maxVal, meta.colorStops);
+                    const isSelected = d.id === selectedDistrictId;
+
+                    // Create polygon
+                    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    poly.setAttribute('points', d.poly);
+                    poly.setAttribute('fill', fillColor);
+                    poly.setAttribute('stroke', '#0b0d10');
+                    poly.setAttribute('data-id', d.id);
+                    poly.setAttribute('class', `district-poly ${isSelected ? 'selected' : ''} ${!isZoneMatch ? 'opacity-20' : 'opacity-100'}`);
+
+                    // Events
+                    poly.addEventListener('click', () => {
+                        selectedDistrictId = d.id;
+                        updateAllViews();
+                    });
+
+                    poly.addEventListener('mouseenter', () => {
+                        const badge = document.getElementById('map-hover-badge');
+                        document.getElementById('hover-district-name').textContent = `${d.roman} ${d.name}`;
+                        document.getElementById('hover-district-val').textContent = meta.format(d[currentMetric]);
+                        badge.classList.remove('hidden');
+                    });
+
+                    poly.addEventListener('mouseleave', () => {
+                        document.getElementById('map-hover-badge').classList.add('hidden');
+                    });
+
+                    polyGroup.appendChild(poly);
+
+                    // Create Roman numeral label
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', d.labelPos[0]);
+                    text.setAttribute('y', d.labelPos[1]);
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'middle');
+                    text.setAttribute('class', `${!isZoneMatch ? 'opacity-20' : 'opacity-95'}`);
+                    text.textContent = d.roman;
+                    labelGroup.appendChild(text);
+                });
+
+                // Also update OpenStreetMap / Leaflet markers
+                renderLeafletMarkers();
+            }
+
+            // --- 5. RENDER SELECTED DISTRICT INSPECTOR ---
+            function renderSelectedDistrict() {
+                const d = appData.districts.find(item => item.id === selectedDistrictId) || appData.districts[0];
+                const avgPrice = appData.districts.reduce((acc, cur) => acc + cur.priceM2, 0) / appData.districts.length;
+                const priceDiffPct = Math.round(((d.priceM2 - avgPrice) / avgPrice) * 100);
+
+                document.getElementById('active-selection-indicator').textContent = `Kiválasztva: ${d.roman} kerület (${d.name})`;
+                document.getElementById('detail-zone-badge').textContent = d.zone.toUpperCase();
+                document.getElementById('detail-id-code').textContent = `ID: BP-${String(d.id).padStart(2, '0')}`;
+                document.getElementById('detail-roman').textContent = d.roman;
+                document.getElementById('detail-name').textContent = d.name;
+                document.getElementById('detail-pop').textContent = d.population.toLocaleString('hu-HU') + ' fő';
+
+                document.getElementById('detail-density').textContent = d.density.toLocaleString('hu-HU') + ' fő/km²';
+                document.getElementById('detail-area').textContent = `Terület: ${d.area.toFixed(2)} km²`;
+
+                document.getElementById('detail-price').textContent = d.priceM2.toFixed(2) + ' M Ft/m²';
+                document.getElementById('detail-price-vs-avg').textContent = `${priceDiffPct >= 0 ? '+' : ''}${priceDiffPct}% a kerületi átlaghoz`;
+
+                document.getElementById('detail-green').textContent = d.greenRatio.toFixed(1) + ' %';
+                document.getElementById('detail-green-bar').style.width = `${Math.min(100, d.greenRatio)}%`;
+
+                document.getElementById('detail-transit').textContent = `${d.transitScore} / 100`;
+                document.getElementById('detail-transit-bar').style.width = `${Math.min(100, d.transitScore)}%`;
+
+                document.getElementById('detail-stations').textContent = `${d.bubiStations} BKK / MOL Bubi csomópont`;
+                document.getElementById('detail-landmarks').textContent = d.landmarks;
+
+                // Clean JSON object for display (without SVG coordinates)
+                const cleanDistrictObj = {
+                    id: `BP-${String(d.id).padStart(2, '0')}`,
+                    district: d.roman,
+                    name: d.name,
+                    zone: d.zone,
+                    coordinates: { lat: d.lat, lng: d.lng },
+                    metrics: {
+                        population: d.population,
+                        areaKm2: d.area,
+                        densityKm2: d.density,
+                        priceMillionHufM2: d.priceM2,
+                        greenSpacePercent: d.greenRatio,
+                        bkkTransitScore: d.transitScore
+                    }
+                };
+                document.getElementById('detail-json-preview').textContent = JSON.stringify(cleanDistrictObj, null, 2);
+            }
+
+            // --- 6. RENDER SCATTER PLOT & HOURLY PULSE CHARTS ---
+            function renderCharts() {
+                // 6A. Scatter Plot (Green Ratio X vs PriceM2 Y)
+                const scatterSvg = document.getElementById('scatter-svg');
+                const padL = 42, padR = 20, padT = 18, padB = 32;
+                const w = 460 - padL - padR;
+                const h = 280 - padT - padB;
+
+                let svgHtml = `
+                    <!-- Grid lines -->
+                    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + h}" stroke="#222730" stroke-width="1"/>
+                    <line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="#222730" stroke-width="1"/>
+                    <line x1="${padL}" y1="${padT + h/2}" x2="${padL + w}" y2="${padT + h/2}" stroke="#222730" stroke-dasharray="3,3" stroke-width="1"/>
+                    <line x1="${padL + w/2}" y1="${padT}" x2="${padL + w/2}" y2="${padT + h}" stroke="#222730" stroke-dasharray="3,3" stroke-width="1"/>
+                    <!-- Axis labels -->
+                    <text x="${padL + w/2}" y="${274}" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">Zöldfelület arány (%) →</text>
+                    <text x="12" y="${padT + h/2}" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10" transform="rotate(-90 12 ${padT + h/2})">Átlagár (M Ft/m²) →</text>
+                `;
+
+                appData.districts.forEach(d => {
+                    const isZoneMatch = currentZoneFilter === 'ALL' || d.zone === currentZoneFilter;
+                    if (!isZoneMatch) return;
+
+                    const x = padL + (d.greenRatio / 75) * w;
+                    const y = padT + h - ((d.priceM2 - 0.7) / 1.4) * h;
+                    const isSelected = d.id === selectedDistrictId;
+                    const color = d.zone === 'Buda' ? '#10b981' : (d.zone === 'Pest' ? '#00e5ff' : '#f59e0b');
+
+                    svgHtml += `
+                        <g class="cursor-pointer scatter-point" data-id="${d.id}">
+                            <circle cx="${x}" cy="${y}" r="${isSelected ? 7 : 4.5}" fill="${isSelected ? '#ff4f00' : color}" stroke="#0b0d10" stroke-width="1.5" opacity="${isSelected ? 1 : 0.85}"/>
+                            <text x="${x}" y="${y - 8}" text-anchor="middle" fill="${isSelected ? '#ff4f00' : '#e6edf3'}" font-family="JetBrains Mono" font-size="${isSelected ? '11' : '9'}" font-weight="bold">${d.roman}</text>
+                        </g>
+                    `;
+                });
+
+                scatterSvg.innerHTML = svgHtml;
+                scatterSvg.querySelectorAll('.scatter-point').forEach(pt => {
+                    pt.addEventListener('click', () => {
+                        selectedDistrictId = parseInt(pt.getAttribute('data-id'), 10);
+                        updateAllViews();
+                    });
+                });
+
+                // 6B. 24-Hour Pulse Chart
+                const pulseSvg = document.getElementById('pulse-svg');
+                const pL = 32, pR = 16, pT = 16, pB = 28;
+                const pw = 640 - pL - pR;
+                const ph = 240 - pT - pB;
+                const pulseData = appData.metadata.hourlyPulse;
+
+                let pulseHtml = `
+                    <line x1="${pL}" y1="${pT + ph}" x2="${pL + pw}" y2="${pT + ph}" stroke="#222730" stroke-width="1"/>
+                    <line x1="${pL}" y1="${pT + ph/2}" x2="${pL + pw}" y2="${pT + ph/2}" stroke="#222730" stroke-dasharray="3,3" stroke-width="1"/>
+                    <text x="${pL - 6}" y="${pT + 8}" text-anchor="end" fill="#8b949e" font-family="JetBrains Mono" font-size="9">100%</text>
+                    <text x="${pL - 6}" y="${pT + ph/2 + 3}" text-anchor="end" fill="#8b949e" font-family="JetBrains Mono" font-size="9">50%</text>
+                    <text x="${pL - 6}" y="${pT + ph}" text-anchor="end" fill="#8b949e" font-family="JetBrains Mono" font-size="9">0%</text>
+                `;
+
+                const groupWidth = pw / pulseData.length;
+                pulseData.forEach((slot, idx) => {
+                    const gx = pL + idx * groupWidth + groupWidth * 0.2;
+                    const barW = groupWidth * 0.28;
+
+                    const bkkH = (slot.bkk / 100) * ph;
+                    const roadH = (slot.road / 100) * ph;
+
+                    pulseHtml += `
+                        <rect x="${gx}" y="${pT + ph - bkkH}" width="${barW}" height="${bkkH}" fill="#00e5ff" rx="2" opacity="0.9">
+                            <title>${slot.hour}:00 - BKK: ${slot.bkk}%</title>
+                        </rect>
+                        <rect x="${gx + barW + 3}" y="${pT + ph - roadH}" width="${barW}" height="${roadH}" fill="#ff4f00" rx="2" opacity="0.9">
+                            <title>${slot.hour}:00 - Közút: ${slot.road}%</title>
+                        </rect>
+                        <text x="${gx + barW}" y="${pT + ph + 16}" text-anchor="middle" fill="#8b949e" font-family="JetBrains Mono" font-size="10">${slot.hour}h</text>
+                    `;
+                });
+
+                pulseSvg.innerHTML = pulseHtml;
+            }
+
+            // --- 7. RENDER SORTABLE & FILTERABLE DATA TABLE ---
+            function renderTable() {
+                const tbody = document.getElementById('district-table-body');
+                const q = searchQuery.toLowerCase().trim();
+
+                let filtered = appData.districts.filter(d => {
+                    const matchesZone = currentZoneFilter === 'ALL' || d.zone === currentZoneFilter;
+                    const matchesQuery = !q ||
+                        d.name.toLowerCase().includes(q) ||
+                        d.roman.toLowerCase().includes(q) ||
+                        d.landmarks.toLowerCase().includes(q) ||
+                        d.zone.toLowerCase().includes(q);
+                    return matchesZone && matchesQuery;
+                });
+
+                filtered.sort((a, b) => {
+                    const vA = a[tableSortField];
+                    const vB = b[tableSortField];
+                    if (typeof vA === 'string') {
+                        return tableSortAsc ? vA.localeCompare(vB, 'hu') : vB.localeCompare(vA, 'hu');
+                    }
+                    return tableSortAsc ? vA - vB : vB - vA;
+                });
+
+                tbody.innerHTML = filtered.map(d => {
+                    const isSelected = d.id === selectedDistrictId;
+                    const zoneBadgeColor = d.zone === 'Buda'
+                        ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
+                        : (d.zone === 'Pest' ? 'text-lab-cyan border-lab-cyan/30 bg-lab-cyan/10' : 'text-amber-400 border-amber-500/30 bg-amber-500/10');
+
+                    return `
+                        <tr data-id="${d.id}" class="district-row cursor-pointer transition ${isSelected ? 'bg-lab-accent/15 text-white' : 'hover:bg-[#181c23] text-gray-300'}">
+                            <td class="py-3 px-4 font-bold ${isSelected ? 'text-lab-accent' : 'text-white'}">${d.roman}</td>
+                            <td class="py-3 px-4 font-sans font-medium text-white">${d.name}</td>
+                            <td class="py-3 px-4">
+                                <span class="px-2 py-0.5 rounded border text-[10px] ${zoneBadgeColor}">${d.zone}</span>
+                            </td>
+                            <td class="py-3 px-4 text-right">${d.population.toLocaleString('hu-HU')}</td>
+                            <td class="py-3 px-4 text-right text-lab-muted">${d.area.toFixed(2)}</td>
+                            <td class="py-3 px-4 text-right font-semibold">${d.density.toLocaleString('hu-HU')}</td>
+                            <td class="py-3 px-4 text-right text-lab-accent font-semibold">${d.priceM2.toFixed(2)}</td>
+                            <td class="py-3 px-4 text-right text-emerald-400">${d.greenRatio.toFixed(1)}%</td>
+                            <td class="py-3 px-4 text-right text-lab-cyan">${d.transitScore}/100</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                tbody.querySelectorAll('.district-row').forEach(row => {
+                    row.addEventListener('click', () => {
+                        selectedDistrictId = parseInt(row.getAttribute('data-id'), 10);
+                        updateAllViews();
+                        const d = appData.districts.find(item => item.id === selectedDistrictId);
+                        if (d && leafletMap && activeMapMode === 'OSM') {
+                            leafletMap.panTo([d.lat, d.lng], { animate: true });
+                        }
+                    });
+                });
+            }
+
+            // --- 8. MASTER UPDATE & EVENT BINDINGS ---
+            function updateAllViews() {
+                renderMacroKPIs();
+                renderMap();
+                renderSelectedDistrict();
+                renderCharts();
+                renderTable();
+            }
+
+            // Map Engine Mode Switcher (OpenStreetMap Leaflet vs SVG Cartogram)
+            const btnModeOsm = document.getElementById('btn-mode-osm');
+            const btnModeSvg = document.getElementById('btn-mode-svg');
+            const osmMapDiv = document.getElementById('osm-leaflet-map');
+            const svgMapEl = document.getElementById('budapest-svg');
+            const osmSubControls = document.getElementById('osm-sub-controls');
+
+            btnModeOsm.addEventListener('click', () => {
+                activeMapMode = 'OSM';
+                osmMapDiv.classList.remove('hidden');
+                svgMapEl.classList.add('hidden');
+                osmSubControls.classList.remove('hidden');
+                btnModeOsm.className = 'px-2.5 py-1 rounded bg-lab-cyan/20 text-lab-cyan border border-lab-cyan/40 font-semibold transition flex items-center gap-1.5';
+                btnModeSvg.className = 'px-2.5 py-1 rounded text-lab-muted hover:text-white transition';
+                setTimeout(() => {
+                    if (leafletMap) leafletMap.invalidateSize();
+                }, 50);
+            });
+
+            btnModeSvg.addEventListener('click', () => {
+                activeMapMode = 'SVG';
+                osmMapDiv.classList.add('hidden');
+                svgMapEl.classList.remove('hidden');
+                osmSubControls.classList.add('hidden');
+                btnModeSvg.className = 'px-2.5 py-1 rounded bg-lab-accent/20 text-lab-accent border border-lab-accent/40 font-semibold transition';
+                btnModeOsm.className = 'px-2.5 py-1 rounded text-lab-muted hover:text-white transition flex items-center gap-1.5';
+            });
+
+            // OpenStreetMap Tile Switcher (Dark Street vs Light Street vs Topographic)
+            const btnTileDark = document.getElementById('btn-tile-dark');
+            const btnTileStandard = document.getElementById('btn-tile-standard');
+            const btnTileTopo = document.getElementById('btn-tile-topo');
+
+            function setActiveTileButton(activeBtn) {
+                [btnTileDark, btnTileStandard, btnTileTopo].forEach(btn => {
+                    if (btn === activeBtn) {
+                        btn.className = 'px-2 py-1 rounded bg-lab-border text-white border border-lab-border transition';
+                    } else {
+                        btn.className = 'px-2 py-1 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition';
+                    }
+                });
+            }
+
+            function removeAllTileLayers() {
+                if (!leafletMap) return;
+                if (leafletMap.hasLayer(tileLayerDark)) leafletMap.removeLayer(tileLayerDark);
+                if (leafletMap.hasLayer(tileLayerStandard)) leafletMap.removeLayer(tileLayerStandard);
+                if (leafletMap.hasLayer(tileLayerTopo)) leafletMap.removeLayer(tileLayerTopo);
+            }
+
+            btnTileDark.addEventListener('click', () => {
+                if (!leafletMap || currentTileStyle === 'dark') return;
+                removeAllTileLayers();
+                tileLayerDark.addTo(leafletMap);
+                currentTileStyle = 'dark';
+                setActiveTileButton(btnTileDark);
+            });
+
+            btnTileStandard.addEventListener('click', () => {
+                if (!leafletMap || currentTileStyle === 'standard') return;
+                removeAllTileLayers();
+                tileLayerStandard.addTo(leafletMap);
+                currentTileStyle = 'standard';
+                setActiveTileButton(btnTileStandard);
+            });
+
+            btnTileTopo.addEventListener('click', () => {
+                if (!leafletMap || currentTileStyle === 'topo') return;
+                removeAllTileLayers();
+                tileLayerTopo.addTo(leafletMap);
+                currentTileStyle = 'topo';
+                setActiveTileButton(btnTileTopo);
+            });
+
+            document.getElementById('btn-osm-reset').addEventListener('click', () => {
+                if (leafletMap) {
+                    leafletMap.setView([47.4979, 19.0650], 11, { animate: true });
+                }
+            });
+
+            // Clipboard Utility (iFrame safe)
+            function copyTextToClipboard(text, message = 'Másolva a vágólapra!') {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2400);
+            }
+
+            // Layer Metric Switcher Buttons
+            document.querySelectorAll('.metric-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentMetric = btn.getAttribute('data-metric');
+                    document.querySelectorAll('.metric-btn').forEach(b => {
+                        b.className = 'metric-btn px-2.5 py-1.5 rounded bg-[#0b0d10] text-lab-muted hover:text-white border border-lab-border transition';
+                    });
+                    btn.className = 'metric-btn px-2.5 py-1.5 rounded bg-lab-accent text-white font-medium transition';
+                    renderMap();
+                });
+            });
+
+            // Zone Filter Buttons (ALL / Buda / Pest / Csepel)
+            document.querySelectorAll('.zone-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentZoneFilter = btn.getAttribute('data-zone');
+                    document.querySelectorAll('.zone-filter-btn').forEach(b => {
+                        b.className = 'zone-filter-btn px-3.5 py-2 rounded border border-lab-border bg-lab-panel text-lab-muted hover:text-white transition';
+                    });
+                    btn.className = 'zone-filter-btn active px-3.5 py-2 rounded border border-lab-accent bg-lab-accent text-white font-semibold transition';
+                    updateAllViews();
+                });
+            });
+
+            // Table Search & Sorting
+            document.getElementById('table-search').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderTable();
+            });
+
+            document.querySelectorAll('th[data-sort]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const field = th.getAttribute('data-sort');
+                    if (tableSortField === field) {
+                        tableSortAsc = !tableSortAsc;
+                    } else {
+                        tableSortField = field;
+                        tableSortAsc = true;
+                    }
+                    renderTable();
+                });
+            });
+
+            // Copy District JSON
+            document.getElementById('btn-copy-district-json').addEventListener('click', () => {
+                const text = document.getElementById('detail-json-preview').textContent;
+                copyTextToClipboard(text, 'Kerületi JSON objektum másolva!');
+            });
+
+            // Export CSV/JSON
+            document.getElementById('btn-export-csv').addEventListener('click', () => {
+                copyTextToClipboard(JSON.stringify(appData.districts, null, 2), 'Teljes 23 kerület JSON adatsora a vágólapra másolva!');
+            });
+
+            // Live Telemetry Simulation Button
+            document.getElementById('btn-simulate').addEventListener('click', () => {
+                // Slightly perturb live metrics & hourly pulse to demonstrate reactive JSON data binding
+                const waterLevel = 320 + Math.floor(Math.random() * 65);
+                const aqi = 18 + Math.floor(Math.random() * 25);
+                document.getElementById('header-water-level').textContent = `${waterLevel} cm`;
+                document.getElementById('header-aqi').textContent = `${aqi} (Jó)`;
+
+                appData.metadata.hourlyPulse.forEach(slot => {
+                    slot.bkk = Math.max(5, Math.min(100, slot.bkk + Math.floor(Math.random() * 11) - 5));
+                    slot.road = Math.max(5, Math.min(100, slot.road + Math.floor(Math.random() * 11) - 5));
+                });
+
+                renderCharts();
+                copyTextToClipboard(JSON.stringify(appData.metadata, null, 2), 'Telemetria szimulálva és frissítve!');
+            });
+
+            // Machine View / Raw JSON Editor Modal
+            const jsonModal = document.getElementById('json-modal');
+            const rawEditor = document.getElementById('raw-json-editor');
+            const statusMsg = document.getElementById('json-status-msg');
+
+            document.getElementById('btn-machine-view').addEventListener('click', () => {
+                rawEditor.value = JSON.stringify(appData, null, 2);
+                jsonModal.classList.remove('hidden');
+                jsonModal.classList.add('flex');
+            });
+
+            function closeJsonModal() {
+                jsonModal.classList.add('hidden');
+                jsonModal.classList.remove('flex');
+            }
+
+            document.getElementById('btn-close-modal').addEventListener('click', closeJsonModal);
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeJsonModal();
+            });
+
+            document.getElementById('btn-apply-json').addEventListener('click', () => {
+                try {
+                    const parsed = JSON.parse(rawEditor.value);
+                    if (!parsed.districts || !Array.isArray(parsed.districts)) {
+                        throw new Error('Hiányzó "districts" tömb a JSON sémában.');
+                    }
+                    appData = parsed;
+                    statusMsg.textContent = '✓ JSON sikeresen alkalmazva!';
+                    statusMsg.className = 'text-emerald-400';
+                    updateAllViews();
+                    setTimeout(closeJsonModal, 400);
+                } catch (err) {
+                    statusMsg.textContent = '✗ Hiba: ' + err.message;
+                    statusMsg.className = 'text-red-400';
+                }
+            });
+
+            document.getElementById('btn-reset-json').addEventListener('click', () => {
+                appData = JSON.parse(rawDefaultJson);
+                rawEditor.value = JSON.stringify(appData, null, 2);
+                statusMsg.textContent = '✓ Alapértelmezett JSON visszaállítva';
+                statusMsg.className = 'text-emerald-400';
+                updateAllViews();
+            });
+
+            document.getElementById('btn-copy-full-json').addEventListener('click', () => {
+                copyTextToClipboard(rawEditor.value, 'Teljes JSON adatmodell a vágólapra másolva!');
+            });
+
+            // Live Clock in Header
+            function updateClock() {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('hu-HU', { hour12: false });
+                document.getElementById('live-clock').textContent = `${timeStr} CET`;
+            }
+            setInterval(updateClock, 1000);
+            updateClock();
+
+            // Initial Render on Load
+            window.addEventListener('DOMContentLoaded', updateAllViews);
+            updateAllViews();
+        })();
+    </script>
+</body>
+</html>

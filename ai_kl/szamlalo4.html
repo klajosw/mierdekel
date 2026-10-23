@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b1b">
+<title>CHRONOS — Időkapu</title>
+<style>
+:root{--bg:#060916;--cyan:#52f6ff;--violet:#b36cff;--pink:#ff4fd8;--green:#5dffb0;--gold:#ffd166;--text:#edf7ff;--muted:#91a7c8;--line:rgba(82,246,255,.22)}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% 0%,#18255a 0%,#0a1029 36%,#050713 78%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.25;background-image:linear-gradient(rgba(82,246,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(82,246,255,.08) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 85%);z-index:0}
+body:after{content:"";position:fixed;width:70vw;height:70vw;max-width:850px;max-height:850px;border:1px solid rgba(82,246,255,.1);border-radius:50%;left:50%;top:48%;transform:translate(-50%,-50%);box-shadow:0 0 0 45px rgba(82,246,255,.018),0 0 0 90px rgba(179,108,255,.018),0 0 100px rgba(82,246,255,.07);pointer-events:none}
+main{position:relative;z-index:1;width:min(1120px,92vw);margin:auto;padding:28px 0 42px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:38px}
+.brand{display:flex;align-items:center;gap:12px;letter-spacing:.2em;font-weight:800;font-size:.88rem}.brand-mark{width:36px;height:36px;border:1px solid var(--cyan);border-radius:11px;display:grid;place-items:center;color:var(--cyan);box-shadow:0 0 20px #52f6ff2b,inset 0 0 15px #52f6ff15}
+nav{display:flex;gap:8px;padding:5px;border:1px solid var(--line);border-radius:14px;background:#081027cc}
+nav button{color:#9db1d2;background:transparent;box-shadow:none;border:1px solid transparent;padding:10px 16px;min-height:40px}nav button.active{color:#06121d;background:linear-gradient(100deg,var(--cyan),#b1fbff);box-shadow:0 0 22px #52f6ff25}
+.status{color:var(--cyan);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:8px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);animation:pulse 1.8s infinite}
+.page{display:none}.page.active{display:block;animation:appear .35s ease}
+.hero{text-align:center;margin:0 auto 30px;max-width:850px}.eyebrow{color:var(--cyan);font-size:.7rem;letter-spacing:.27em;text-transform:uppercase;margin-bottom:14px}h1{font-size:clamp(2.4rem,6.8vw,5rem);line-height:1;letter-spacing:-.055em;margin:0;font-weight:850;text-shadow:0 0 35px #52f6ff20}h1 span{color:transparent;background:linear-gradient(100deg,var(--cyan),#a9a0ff 55%,var(--pink));background-clip:text;-webkit-background-clip:text}.subtitle{color:var(--muted);font-size:1rem;line-height:1.7;margin:18px auto 0;max-width:640px}
+.target-line{margin:24px auto 0;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border:1px solid var(--line);border-radius:999px;background:#0a1430aa;color:#c7dcf5;font-size:.8rem}.target-line strong{color:var(--cyan);font-weight:650}
+.countdown{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:30px 0 20px}.unit{position:relative;overflow:hidden;min-height:135px;padding:23px 8px 16px;text-align:center;border:1px solid rgba(82,246,255,.22);border-radius:17px;background:linear-gradient(145deg,rgba(20,35,72,.78),rgba(9,14,34,.88));box-shadow:inset 0 1px 0 #ffffff0a,0 12px 35px #0003;backdrop-filter:blur(12px)}.unit:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),var(--violet),transparent);opacity:.8}.value{font-variant-numeric:tabular-nums;font-size:clamp(1.8rem,4.5vw,3.4rem);font-weight:750;letter-spacing:-.06em;line-height:1.15;color:#f5fdff;text-shadow:0 0 22px #52f6ff25}.label{margin-top:12px;color:#9cb2d3;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase}.unit.seconds .value{color:var(--cyan);text-shadow:0 0 25px #52f6ff55}
+.daystats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 24px}.stat-card{position:relative;overflow:hidden;border-radius:22px;padding:23px 25px;background:linear-gradient(130deg,rgba(10,41,54,.95),rgba(8,18,39,.92));border:1px solid rgba(82,246,255,.45);box-shadow:0 0 34px #52f6ff10,inset 0 0 30px #52f6ff06}.stat-card.work{background:linear-gradient(130deg,rgba(49,28,70,.96),rgba(16,16,42,.94));border-color:rgba(179,108,255,.55);box-shadow:0 0 34px #b36cff12,inset 0 0 30px #b36cff08}.stat-head{display:flex;align-items:center;gap:10px;color:#b5eaf0;font-size:.73rem;letter-spacing:.14em;text-transform:uppercase}.work .stat-head{color:#e0c5ff}.stat-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#52f6ff14;color:var(--cyan);font-size:1.1rem}.work .stat-icon{background:#b36cff1c;color:#d5a6ff}.stat-number{font-size:clamp(2.7rem,6vw,5rem);font-weight:850;line-height:1.05;letter-spacing:-.06em;margin:14px 0 8px;font-variant-numeric:tabular-nums;color:var(--cyan);text-shadow:0 0 30px #52f6ff40}.work .stat-number{color:#d3a1ff;text-shadow:0 0 30px #b36cff40}.stat-caption{color:#9db1d2;font-size:.82rem;line-height:1.55}.stat-note{margin-top:15px;padding-top:13px;border-top:1px solid #ffffff12;color:#7188ae;font-size:.7rem;line-height:1.5}
+.message{text-align:center;min-height:22px;color:var(--muted);font-size:.85rem;margin:12px 0 28px}
+.panel{max-width:850px;margin:0 auto;padding:25px;border:1px solid rgba(179,108,255,.27);border-radius:22px;background:linear-gradient(135deg,rgba(20,23,55,.86),rgba(8,13,31,.92));box-shadow:0 20px 60px #0003}.panel-head{margin-bottom:22px}.panel h2{font-size:1.15rem;margin:0 0 7px}.panel p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.6}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.field{display:flex;flex-direction:column;gap:8px}.field label{font-size:.69rem;letter-spacing:.13em;text-transform:uppercase;color:#a8b9d8}.field input,.field select{width:100%;font:inherit;color:var(--text);background:#080e23;border:1px solid #34446e;border-radius:10px;padding:12px;min-height:46px;outline:none;color-scheme:dark}.field input:focus,.field select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #52f6ff16}.hint{font-size:.74rem;color:#8195b7;line-height:1.5}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}button.action{font:inherit;font-weight:750;letter-spacing:.01em;cursor:pointer;border:0;border-radius:10px;padding:12px 18px;min-height:44px;color:#04111c;background:linear-gradient(100deg,var(--cyan),#a8faff);box-shadow:0 0 24px #52f6ff23;transition:transform .2s,filter .2s}button.action:hover{transform:translateY(-2px);filter:brightness(1.08)}button.action.secondary{color:#d9e6ff;background:#182344;border:1px solid #35456f;box-shadow:none}
+.note-box{margin-top:20px;padding:13px 15px;border-radius:12px;border:1px solid #ffd16633;background:#ffd1660a;color:#b8c4db;font-size:.78rem;line-height:1.6}.note-box strong{color:var(--gold)}
+.footer{display:flex;justify-content:space-between;gap:16px;margin-top:27px;color:#64799e;font-size:.67rem;letter-spacing:.08em;text-transform:uppercase}.footer span:last-child{color:#8195b7}
+@keyframes pulse{50%{opacity:.45;box-shadow:0 0 3px var(--green)}}@keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){.countdown{grid-template-columns:repeat(3,minmax(0,1fr))}.topbar{flex-wrap:wrap;margin-bottom:30px}.status{margin-left:auto}}
+@media(max-width:540px){main{width:94vw;padding-top:18px}.brand{font-size:.72rem}.status{font-size:.58rem}nav button{padding:9px 11px;font-size:.8rem}.countdown{gap:8px}.unit{min-height:105px;padding:18px 5px 12px;border-radius:13px}.value{font-size:2rem}.label{font-size:.58rem;letter-spacing:.1em;margin-top:8px}.daystats{grid-template-columns:1fr;gap:11px}.stat-card{padding:19px}.stat-number{font-size:3.5rem}.form-grid{grid-template-columns:1fr}.panel{padding:19px}.footer{font-size:.58rem;flex-direction:column;align-items:center;text-align:center}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">◈</div><span>CHRONOS / 02</span></div>
+    <nav aria-label="Fő navigáció">
+      <button id="countdownTab" class="active" type="button">◷ Visszaszámlálás</button>
+      <button id="settingsTab" type="button">⚙ Beállítások</button>
+    </nav>
+    <div class="status"><span class="dot"></span> IDŐVONAL AKTÍV</div>
+  </header>
+
+  <section id="countdownPage" class="page active">
+    <div class="hero">
+      <div class="eyebrow">A jövő már visszaszámol</div>
+      <h1>Minden másodperc<br><span>közelebb visz.</span></h1>
+      <p class="subtitle">A célpillanatig hátralévő idő egy futurisztikus időkapun. Két külön kijelző mutatja a naptári napokat és a becsült hátralévő munkanapokat.</p>
+      <div class="target-line">⌁ CÉLPONT: <strong id="targetText">—</strong></div>
+    </div>
+    <section class="countdown" aria-label="Hátralévő naptári idő">
+      <div class="unit"><div class="value" id="years">000</div><div class="label">Év</div></div>
+      <div class="unit"><div class="value" id="months">00</div><div class="label">Hónap</div></div>
+      <div class="unit"><div class="value" id="days">00</div><div class="label">Nap</div></div>
+      <div class="unit"><div class="value" id="hours">00</div><div class="label">Óra</div></div>
+      <div class="unit"><div class="value" id="minutes">00</div><div class="label">Perc</div></div>
+      <div class="unit seconds"><div class="value" id="seconds">00</div><div class="label">Másodperc</div></div>
+    </section>
+    <section class="daystats" aria-label="Összes nap és munkanap">
+      <article class="stat-card">
+        <div class="stat-head"><span class="stat-icon">◷</span> ÖSSZES HÁTRALÉVŐ NAP</div>
+        <div class="stat-number" id="totalDays">0</div>
+        <div class="stat-caption">Naptári nap a cél dátumáig, a hétvégéket is beleszámítva.</div>
+        <div class="stat-note">Kijelzés: türkiz fény — minden nap számít.</div>
+      </article>
+      <article class="stat-card work">
+        <div class="stat-head"><span class="stat-icon">▦</span> HÁTRALÉVŐ MUNKANAP</div>
+        <div class="stat-number" id="workDays">0</div>
+        <div class="stat-caption">Becsült hétköznapok száma a cél dátumáig, hétfőtől péntekig számolva.</div>
+        <div class="stat-note">Lila fény — a magyar munkaszüneti napok és áthelyezett munkanapok nincsenek levonva.</div>
+      </article>
+    </section>
+    <div class="message" id="message" aria-live="polite">Az idővonal aktív.</div>
+    <div class="form-actions" style="justify-content:center"><button type="button" class="action" id="editSettings">⚙ Cél dátumának módosítása</button></div>
+  </section>
+
+  <section id="settingsPage" class="page">
+    <div class="hero">
+      <div class="eyebrow">Rendszerkonfiguráció / 02</div>
+      <h1>Állítsd be a<br><span>célpillanatot.</span></h1>
+      <p class="subtitle">Válaszd ki azt a dátumot és időpontot, amely felé a CHRONOS visszaszámoljon.</p>
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>⌁ Időkapu konfiguráció</h2><p>A mentés után a főoldal azonnal frissül. A célbeállítás megmarad ezen a böngészőn.</p></div>
+      <form id="settingsForm">
+        <div class="form-grid">
+          <div class="field"><label for="targetDate">Cél dátuma</label><input type="date" id="targetDate" required></div>
+          <div class="field"><label for="targetTime">Cél időpontja</label><input type="time" id="targetTime" value="00:00" required step="60"></div>
+        </div>
+        <div class="hint" style="margin-top:14px">A visszaszámlálás a készülék helyi időzónáját használja.</div>
+        <div class="form-actions">
+          <button class="action" type="submit">Időkapu aktiválása ↗</button>
+          <button class="action secondary" type="button" id="resetBtn">Alaphelyzet</button>
+          <button class="action secondary" type="button" id="backBtn">Vissza a számlálóhoz</button>
+        </div>
+      </form>
+      <div class="note-box"><strong>Munkanap-számítás:</strong> a munkanap-kijelző a hétfőtől péntekig tartó napokat számolja, és nem vonja le a magyar ünnepnapokat, illetve a hivatalos munkanap-áthelyezéseket. Ezért tájékoztató becslés.</div>
+    </section>
+  </section>
+  <footer class="footer"><span>CHRONOS SYSTEMS · FUTURE INTERFACE</span><span>Helyi idő szerint · Folyamatos frissítés</span></footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const dateInput = $('targetDate'), timeInput = $('targetTime');
+  const pad = n => String(n).padStart(2, '0');
+  const defaultTarget = () => { const d = new Date(); d.setFullYear(d.getFullYear()+1); d.setHours(0,0,0,0); return d; };
+  const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  let target;
+  function showPage(which) {
+    const isCountdown = which === 'countdown';
+    $('countdownPage').classList.toggle('active', isCountdown);
+    $('settingsPage').classList.toggle('active', !isCountdown);
+    $('countdownTab').classList.toggle('active', isCountdown);
+    $('settingsTab').classList.toggle('active', !isCountdown);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function setInputs(d) { dateInput.value=toLocalInput(d); timeInput.value=`${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+  function setTarget(d, persist=true) {
+    target=d;
+    $('targetText').textContent=new Intl.DateTimeFormat('hu-HU',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(target);
+    if(persist) { try { localStorage.setItem('chronos-target',target.toISOString()); } catch(e) {} }
+    update();
+  }
+  function countWeekdays(start, end) {
+    // Count Monday-Friday dates strictly after today's date through the target date.
+    const d = new Date(start.getFullYear(),start.getMonth(),start.getDate());
+    d.setDate(d.getDate()+1);
+    const last = new Date(end.getFullYear(),end.getMonth(),end.getDate());
+    if(last < d) return 0;
+    const total = Math.floor((Date.UTC(last.getFullYear(),last.getMonth(),last.getDate())-Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)+1;
+    const weeks=Math.floor(total/7), rem=total%7;
+    let count=weeks*5;
+    for(let i=0;i<rem;i++){const day=(d.getDay()+i)%7;if(day!==0&&day!==6)count++;}
+    return count;
+  }
+  function update() {
+    if(!target)return;
+    const now=new Date();
+    if(target<=now) {
+      ['years','months','days','hours','minutes','seconds'].forEach(id=>$(id).textContent='00');
+      $('totalDays').textContent='0'; $('workDays').textContent='0';
+      $('message').textContent='✦ A célpillanat megérkezett. A jövő most van.'; return;
+    }
+    // Calendar-aware years/months, then exact remaining days and time.
+    let cursor=new Date(now);
+    let years=target.getFullYear()-cursor.getFullYear();
+    cursor.setFullYear(cursor.getFullYear()+years);
+    if(cursor>target){years--;cursor=new Date(now);cursor.setFullYear(cursor.getFullYear()+years);}
+    let months=(target.getFullYear()-cursor.getFullYear())*12+target.getMonth()-cursor.getMonth();
+    cursor.setMonth(cursor.getMonth()+months);
+    if(cursor>target){months--;cursor=new Date(now);cursor.setFullYear(cursor.getFullYear()+years);cursor.setMonth(cursor.getMonth()+months);}
+    let remaining=target-cursor;
+    const days=Math.floor(remaining/86400000);remaining-=days*86400000;
+    const hours=Math.floor(remaining/3600000);remaining-=hours*3600000;
+    const minutes=Math.floor(remaining/60000);remaining-=minutes*60000;
+    const seconds=Math.floor(remaining/1000);
+    $('years').textContent=String(years).padStart(3,'0');
+    $('months').textContent=pad(months);$('days').textContent=pad(days);
+    $('hours').textContent=pad(hours);$('minutes').textContent=pad(minutes);$('seconds').textContent=pad(seconds);
+    const totalDays=Math.ceil((target-now)/86400000);
+    $('totalDays').textContent=totalDays.toLocaleString('hu-HU');
+    $('workDays').textContent=countWeekdays(now,target).toLocaleString('hu-HU');
+    $('message').textContent='A célpillanat felé vezető idővonal aktív.';
+  }
+  $('countdownTab').addEventListener('click',()=>showPage('countdown'));
+  $('settingsTab').addEventListener('click',()=>showPage('settings'));
+  $('editSettings').addEventListener('click',()=>showPage('settings'));
+  $('backBtn').addEventListener('click',()=>showPage('countdown'));
+  $('settingsForm').addEventListener('submit',e=>{
+    e.preventDefault(); if(!dateInput.value||!timeInput.value)return;
+    const d=new Date(`${dateInput.value}T${timeInput.value}:00`);
+    if(Number.isNaN(d.getTime()))return;
+    setTarget(d);showPage('countdown');
+  });
+  $('resetBtn').addEventListener('click',()=>{
+    try{localStorage.removeItem('chronos-target')}catch(e){}
+    const d=defaultTarget();setInputs(d);setTarget(d);
+  });
+  let initial=defaultTarget();
+  try{const saved=localStorage.getItem('chronos-target');if(saved&&!Number.isNaN(new Date(saved).getTime())){const parsed=new Date(saved);if(parsed>new Date())initial=parsed;}}catch(e){}
+  setInputs(initial);setTarget(initial,false);setInterval(update,1000);
+})();
+</script>
+</body>
+</html>

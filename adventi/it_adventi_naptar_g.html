@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Adventi Naptár 2026 – 24 fejlesztői és adatos jótanács</title>
+    <!-- Tailwind CSS betöltése -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter és JetBrains Mono a kódokhoz -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        festive: {
+                            gold: '#F59E0B',
+                            goldLight: '#FCD34D',
+                            red: '#DC2626',
+                            redDark: '#991B1B',
+                            green: '#059669',
+                            greenDark: '#064E3B',
+                            navy: '#0B1120',
+                            slate: '#131C31'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Alap stílusok és egyedi görgetősáv */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Háttér textúra / gradiens sötét és világos módban */
+        .dark body {
+            background: radial-gradient(circle at top center, #162447 0%, #0B1120 60%, #070B14 100%);
+            color: #F8FAFC;
+        }
+
+        html:not(.dark) body {
+            background: radial-gradient(circle at top center, #F0F9FF 0%, #E2E8F0 70%, #CBD5E1 100%);
+            color: #0F172A;
+        }
+
+        /* Hóesés Canvas */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Adventi ablak kártya 3D / hover effektek */
+        .door-card {
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .door-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.12), transparent);
+            transform: skewX(-25deg);
+            transition: left 0.6s ease;
+        }
+
+        .door-card:not(.locked):hover::before {
+            left: 150%;
+        }
+
+        .door-card:not(.locked):hover {
+            transform: translateY(-5px) scale(1.02);
+        }
+
+        /* Mai nap kiemelése */
+        .today-glow {
+            box-shadow: 0 0 22px rgba(245, 158, 11, 0.45);
+            border-color: #F59E0B !important;
+        }
+
+        /* Kódblokk formázás */
+        pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        /* Egyedi scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 158, 11, 0.7);
+        }
+
+        /* Modális ablak animáció */
+        @keyframes modalPop {
+            0% { opacity: 0; transform: scale(0.94) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .modal-animate {
+            animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-amber-500 selection:text-slate-900">
+
+    <!-- Háttér hóesés Canvas -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Értesítő Toast üzenet (alert() helyett) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Fő tartalom konténer -->
+    <div class="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-12">
+        
+        <!-- Felső vezérlősáv (Téma, Hóesés, Fejlesztői mód, Visszaállítás) -->
+        <header class="mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white/80 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200 dark:border-slate-800 p-3 sm:p-4 rounded-2xl shadow-lg">
+                
+                <!-- Bal oldal: Státusz & Dátum jelző -->
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-amber-500 text-white font-bold text-lg shadow-md">
+                        🎄
+                    </span>
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400" id="currentDateBadge">
+                            2026. December
+                        </div>
+                        <div class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            Kinyitott ablakok: <span id="openedCounter" class="font-bold text-emerald-600 dark:text-emerald-400">0</span> / 24
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Jobb oldal: Vezérlő gombok -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    
+                    <!-- Fejlesztői / Előnézeti mód kapcsoló -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-800 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 transition select-none" id="devModeLabelContainer">
+                        <input type="checkbox" id="devModeToggle" class="sr-only peer">
+                        <div class="relative w-9 h-5 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                        <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1">
+                            <span>🛠️</span>
+                            <span class="hidden sm:inline" id="devModeTextFull">Fejlesztői mód</span>
+                            <span class="sm:hidden" id="devModeTextShort">Dev</span>
+                        </span>
+                    </label>
+
+                    <!-- Nyelvválasztó (HU / DE / EN) -->
+                    <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700" role="group" aria-label="Language switcher">
+                        <button type="button" data-lang="hu" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">HU</button>
+                        <button type="button" data-lang="de" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">DE</button>
+                        <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">EN</button>
+                    </div>
+
+                    <!-- Hóesés kapcsoló -->
+                    <button id="snowToggleBtn" type="button" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium">
+                        <span id="snowIcon">❄️</span>
+                        <span class="hidden md:inline" id="snowLabel">Hóesés</span>
+                    </button>
+
+                    <!-- Téma (Light / Dark) kapcsoló -->
+                    <button id="themeToggleBtn" type="button" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium">
+                        <span id="themeIcon">☀️</span>
+                        <span class="hidden md:inline" id="themeLabel">Világos</span>
+                    </button>
+
+                    <!-- Állapot visszaállítása -->
+                    <button id="resetProgressBtn" type="button" class="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        <span class="hidden lg:inline" id="resetLabel">Visszaállítás</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Főcím és bevezető -->
+            <div class="text-center max-w-3xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 mb-3">
+                    <span>✨ CODE • DATA • SQL • DEVOPS</span>
+                </div>
+                <h1 id="mainTitle" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 bg-gradient-to-r from-amber-500 via-red-500 to-emerald-500 dark:from-amber-300 dark:via-amber-500 dark:to-emerald-400 bg-clip-text text-transparent">
+                    IT Adventi Naptár 2026
+                </h1>
+                <p id="mainSubtitle" class="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium mb-5">
+                    24 fejlesztői, adatbázis-kezelési és adatelemzési jótanács karácsonyig – minden napra egy azonnal bevethető szakmai trükk és kódrészlet.
+                </p>
+
+                <!-- Haladásjelző sáv (Progress Bar) -->
+                <div class="max-w-md mx-auto mb-6">
+                    <div class="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        <span id="statusMessage">Válassz egy elérhető ablakot!</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/60 dark:border-slate-700/80">
+                        <div id="progressBar" class="h-full bg-gradient-to-r from-red-500 via-amber-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kategória szűrő sáv -->
+            <div id="categoryFilterBar" class="flex flex-wrap items-center justify-center gap-2 mb-2">
+                <!-- A szűrőgombokat a JS generálja az aktuális nyelven -->
+            </div>
+        </header>
+
+        <!-- Adventi Naptár Rács (24 ablak szigorú számsorrendben) -->
+        <main>
+            <div id="calendarGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-5">
+                <!-- A 24 kártyát a JavaScript generálja 1-től 24-ig -->
+            </div>
+        </main>
+
+        <!-- Lábléc -->
+        <footer class="mt-14 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p class="mb-1" id="footerLine1">
+                Készült fejlesztőknek, adatmérnököknek és elemzőknek • <span class="text-amber-600 dark:text-amber-400 font-semibold">IT Advent 2026</span>
+            </p>
+            <p class="text-xs opacity-80" id="footerLine2">
+                Tipp: Kapcsold be a felső sávban a <strong>Fejlesztői módot</strong>, ha előre bele szeretnél nézni a még zárolt napokba!
+            </p>
+        </footer>
+    </div>
+
+    <!-- Napi Tanács Modális Ablak (Popup) -->
+    <div id="tipModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-animate relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/90 rounded-3xl shadow-2xl overflow-hidden">
+            
+            <!-- Modális Fejléc -->
+            <div class="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-slate-100 to-amber-50/60 dark:from-slate-800/90 dark:to-slate-900 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-3">
+                    <span id="modalDayBadge" class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 text-white font-extrabold text-lg shadow-md">
+                        1
+                    </span>
+                    <div>
+                        <span id="modalCategory" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                            SQL & Optimalizálás
+                        </span>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="modalDateSub">
+                            December 1. • Napi IT jótanács
+                        </div>
+                    </div>
+                </div>
+
+                <button id="closeModalBtn" type="button" class="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition" aria-label="Close (ESC)">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- Modális Görgethető Tartalom -->
+            <div class="p-6 overflow-y-auto space-y-5">
+                <h2 id="modalTitle" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                    Cím helye
+                </h2>
+
+                <!-- Szakmai magyarázat -->
+                <div id="modalExplanation" class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed space-y-3">
+                </div>
+
+                <!-- Gyakorlati haszon / Pro tipp kiemelés -->
+                <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+                    <span class="text-xl mt-0.5">💡</span>
+                    <div class="text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                        <strong class="font-bold block mb-0.5" id="modalTakeawayHeading">Miért számít a gyakorlatban?</strong>
+                        <span id="modalTakeaway"></span>
+                    </div>
+                </div>
+
+                <!-- Kódrészlet doboz -->
+                <div class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-950 text-slate-100 shadow-inner">
+                    <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span id="modalCodeLang" class="ml-2 text-xs font-mono font-semibold uppercase text-slate-400">SQL</span>
+                        </div>
+                        <button id="copyCodeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 hover:border-amber-400 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <span id="copyCodeText">Kód másolása</span>
+                        </button>
+                    </div>
+                    <pre class="p-4 overflow-x-auto"><code id="modalCode"></code></pre>
+                </div>
+            </div>
+
+            <!-- Modális Lábléc (Navigáció és Megosztás) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <button id="prevDayBtn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition">
+                        ← Előző nap
+                    </button>
+                    <button id="nextDayBtn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition">
+                        Következő nap →
+                    </button>
+                </div>
+
+                <button id="shareTipBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                    <span id="shareTipText">Tipp másolása megosztáshoz</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Megerősítő modális ablak a visszaállításhoz (confirm() helyett) -->
+    <div id="confirmResetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="modal-animate w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-2xl">
+            <h3 id="resetModalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Állapot visszaállítása?</h3>
+            <p id="resetModalDesc" class="text-sm text-slate-600 dark:text-slate-300 mb-5">
+                Biztosan bezárod az összes eddig kinyitott adventi ablakot? A mentett haladásod törlődik a böngészőből.
+            </p>
+            <div class="flex justify-end gap-2.5">
+                <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                    Mégse
+                </button>
+                <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 text-white transition">
+                    Igen, visszaállítom
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. TÖBBNYELVŰ FELÜLETI SZÖVEGEK (HU / DE / EN)
+        // =========================================================================
+        const uiTranslations = {
+            hu: {
+                pageTitle: "IT Adventi Naptár 2026 – 24 fejlesztői és adatos jótanács",
+                mainTitle: "IT Adventi Naptár 2026",
+                mainSubtitle: "24 fejlesztői, adatbázis-kezelési és adatelemzési jótanács karácsonyig – minden napra egy azonnal bevethető szakmai trükk és kódrészlet.",
+                openedDoorsPrefix: "Kinyitott ablakok:",
+                devModeFull: "Fejlesztői mód",
+                devModeShort: "Dev mód",
+                devModeTooltip: "Minden nap feloldása teszteléshez",
+                snowLabel: "Hóesés",
+                snowTooltip: "Hóesés ki/be",
+                themeLight: "Világos",
+                themeDark: "Sötét",
+                themeTooltip: "Világos / Sötét téma váltása",
+                resetLabel: "Visszaállítás",
+                resetTooltip: "Kinyitott ablakok alaphelyzetbe állítása",
+                statusAllOpened: "🎉 Gratulálunk! Mind a 24 IT jótanácsot kinyitottad!",
+                statusDevMode: "🛠️ Fejlesztői mód aktív – minden ablak nyitható",
+                statusUnlockedUntil: (d) => `December ${d}-ig nyithatók az ablakok`,
+                statusBeforeDec: "December 1-jén indul! Kapcsold be a Dev módot előnézethez.",
+                months: ['Január', 'Február', 'Március', 'Április', 'Május', 'Június', 'Július', 'Augusztus', 'Szeptember', 'Október', 'November', 'December'],
+                formatDate: (y, mName, d) => `${y}. ${mName} ${d}.`,
+                cardDecShort: (d) => `Dec. ${d}.`,
+                cardLocked: "Még zárolva",
+                cardTodayBadge: "Ma!",
+                cardXmasEve: "✨ Szenteste Főajándék",
+                cardClickToOpen: "Kattints a nyitáshoz",
+                toastLocked: (d) => `🔒 Még nem nyitható! Várj december ${d}-ig (vagy kapcsold be a Fejlesztői módot).`,
+                toastCodeCopied: "📋 Kódrészlet a vágólapra másolva!",
+                toastCopyFailed: "Nem sikerült a másolás.",
+                toastShareCopied: "✨ Napi jótanács és kód másolva megosztáshoz!",
+                toastDevOn: "🛠️ Fejlesztői mód bekapcsolva: minden ablak feloldva!",
+                toastDevOff: "🔒 Normál dátum mód visszaállítva.",
+                toastResetDone: "🔄 Minden adventi ablak visszaállítva alaphelyzetbe.",
+                modalDateSub: (d) => `2026. December ${d}. • Napi IT jótanács`,
+                modalTakeawayHeading: "Miért számít a gyakorlatban?",
+                copyCode: "Kód másolása",
+                copiedCode: "Másolva! ✓",
+                prevDay: "← Előző nap",
+                nextDay: "Következő nap →",
+                shareTip: "Tipp másolása megosztáshoz",
+                shareTemplate: (tip) => `🎄 IT Adventi Naptár 2026 – ${tip.day}. nap (${tip.category})\n💡 ${tip.title}\n\n${tip.explanation[0]}\n\nKód (${tip.lang}):\n${tip.code}`,
+                resetModalTitle: "Állapot visszaállítása?",
+                resetModalDesc: "Biztosan bezárod az összes eddig kinyitott adventi ablakot? A mentett haladásod törlődik a böngészőből.",
+                resetCancel: "Mégse",
+                resetConfirm: "Igen, visszaállítom",
+                footerLine1: 'Készült fejlesztőknek, adatmérnököknek és elemzőknek • <span class="text-amber-600 dark:text-amber-400 font-semibold">IT Advent 2026</span>',
+                footerLine2: 'Tipp: Kapcsold be a felső sávban a <strong>Fejlesztői módot</strong>, ha előre bele szeretnél nézni a még zárolt napokba!',
+                categories: {
+                    all: "Összes (24)",
+                    programming: "Programozás",
+                    database: "Adatbázis & SQL",
+                    analytics: "Adatelemzés",
+                    devops: "DevOps & Rendszertervezés"
+                }
+            },
+            de: {
+                pageTitle: "IT-Adventskalender 2026 – 24 Entwickler- & Daten-Tipps",
+                mainTitle: "IT-Adventskalender 2026",
+                mainSubtitle: "24 Tipps zu Programmierung, Datenbanken und Datenanalyse bis Weihnachten – jeden Tag ein sofort einsetzbarer Profi-Trick mit Codebeispiel.",
+                openedDoorsPrefix: "Geöffnete Türchen:",
+                devModeFull: "Entwicklermodus",
+                devModeShort: "Dev",
+                devModeTooltip: "Alle Türchen zum Testen freischalten",
+                snowLabel: "Schnee",
+                snowTooltip: "Schneefall ein/aus",
+                themeLight: "Hell",
+                themeDark: "Dunkel",
+                themeTooltip: "Helles / Dunkles Design wechseln",
+                resetLabel: "Zurücksetzen",
+                resetTooltip: "Geöffnete Türchen zurücksetzen",
+                statusAllOpened: "🎉 Glückwunsch! Du hast alle 24 IT-Tipps geöffnet!",
+                statusDevMode: "🛠️ Entwicklermodus aktiv – alle Türchen sind frei",
+                statusUnlockedUntil: (d) => `Türchen bis zum ${d}. Dezember geöffnet`,
+                statusBeforeDec: "Start am 1. Dezember! Aktiviere den Dev-Modus zur Vorschau.",
+                months: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+                formatDate: (y, mName, d) => `${d}. ${mName} ${y}`,
+                cardDecShort: (d) => `${d}. Dez.`,
+                cardLocked: "Noch gesperrt",
+                cardTodayBadge: "Heute!",
+                cardXmasEve: "✨ Heiligabend-Special",
+                cardClickToOpen: "Zum Öffnen klicken",
+                toastLocked: (d) => `🔒 Noch gesperrt! Bitte warte bis zum ${d}. Dezember (oder aktiviere den Entwicklermodus).`,
+                toastCodeCopied: "📋 Code-Snippet in die Zwischenablage kopiert!",
+                toastCopyFailed: "Kopieren fehlgeschlagen.",
+                toastShareCopied: "✨ Tagestipp und Code zum Teilen kopiert!",
+                toastDevOn: "🛠️ Entwicklermodus aktiviert: Alle Türchen freigeschaltet!",
+                toastDevOff: "🔒 Normaler Datumsmodus wiederhergestellt.",
+                toastResetDone: "🔄 Alle Adventskalender-Türchen wurden zurückgesetzt.",
+                modalDateSub: (d) => `${d}. Dezember 2026 • Täglicher IT-Tipp`,
+                modalTakeawayHeading: "Warum ist das in der Praxis wichtig?",
+                copyCode: "Code kopieren",
+                copiedCode: "Kopiert! ✓",
+                prevDay: "← Vorheriger Tag",
+                nextDay: "Nächster Tag →",
+                shareTip: "Tipp zum Teilen kopieren",
+                shareTemplate: (tip) => `🎄 IT-Adventskalender 2026 – Tag ${tip.day} (${tip.category})\n💡 ${tip.title}\n\n${tip.explanation[0]}\n\nCode (${tip.lang}):\n${tip.code}`,
+                resetModalTitle: "Fortschritt zurücksetzen?",
+                resetModalDesc: "Möchtest du wirklich alle bisher geöffneten Türchen schließen? Dein gespeicherter Fortschritt wird gelöscht.",
+                resetCancel: "Abbrechen",
+                resetConfirm: "Ja, zurücksetzen",
+                footerLine1: 'Erstellt für Entwickler, Data Engineers und Analysten • <span class="text-amber-600 dark:text-amber-400 font-semibold">IT Advent 2026</span>',
+                footerLine2: 'Tipp: Aktiviere oben den <strong>Entwicklermodus</strong>, um vorab einen Blick in noch gesperrte Tage zu werfen!',
+                categories: {
+                    all: "Alle (24)",
+                    programming: "Programmierung",
+                    database: "Datenbank & SQL",
+                    analytics: "Datenanalyse",
+                    devops: "DevOps & Architektur"
+                }
+            },
+            en: {
+                pageTitle: "IT Advent Calendar 2026 – 24 Developer & Data Tips",
+                mainTitle: "IT Advent Calendar 2026",
+                mainSubtitle: "24 software engineering, database, and data analytics tips until Christmas – one actionable pro trick and code snippet every day.",
+                openedDoorsPrefix: "Opened doors:",
+                devModeFull: "Developer Mode",
+                devModeShort: "Dev",
+                devModeTooltip: "Unlock all days for preview/testing",
+                snowLabel: "Snow",
+                snowTooltip: "Toggle snow effect",
+                themeLight: "Light",
+                themeDark: "Dark",
+                themeTooltip: "Switch Light / Dark theme",
+                resetLabel: "Reset",
+                resetTooltip: "Reset opened doors progress",
+                statusAllOpened: "🎉 Congratulations! You have opened all 24 IT tips!",
+                statusDevMode: "🛠️ Developer Mode active – all doors unlocked",
+                statusUnlockedUntil: (d) => `Doors unlocked up to December ${d}`,
+                statusBeforeDec: "Starts December 1! Enable Dev Mode for a preview.",
+                months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+                formatDate: (y, mName, d) => `${mName} ${d}, ${y}`,
+                cardDecShort: (d) => `Dec ${d}`,
+                cardLocked: "Locked",
+                cardTodayBadge: "Today!",
+                cardXmasEve: "✨ Christmas Eve Special",
+                cardClickToOpen: "Click to open",
+                toastLocked: (d) => `🔒 Still locked! Wait until December ${d} (or enable Developer Mode).`,
+                toastCodeCopied: "📋 Code snippet copied to clipboard!",
+                toastCopyFailed: "Failed to copy text.",
+                toastShareCopied: "✨ Daily tip & code copied for sharing!",
+                toastDevOn: "🛠️ Developer Mode enabled: All doors unlocked!",
+                toastDevOff: "🔒 Standard date lock restored.",
+                toastResetDone: "🔄 All advent calendar doors have been reset.",
+                modalDateSub: (d) => `December ${d}, 2026 • Daily IT Tip`,
+                modalTakeawayHeading: "Why does this matter in practice?",
+                copyCode: "Copy code",
+                copiedCode: "Copied! ✓",
+                prevDay: "← Previous day",
+                nextDay: "Next day →",
+                shareTip: "Copy tip to share",
+                shareTemplate: (tip) => `🎄 IT Advent Calendar 2026 – Day ${tip.day} (${tip.category})\n💡 ${tip.title}\n\n${tip.explanation[0]}\n\nCode (${tip.lang}):\n${tip.code}`,
+                resetModalTitle: "Reset progress?",
+                resetModalDesc: "Are you sure you want to close all opened doors? Your saved progress will be cleared from your browser.",
+                resetCancel: "Cancel",
+                resetConfirm: "Yes, reset",
+                footerLine1: 'Built for developers, data engineers & analysts • <span class="text-amber-600 dark:text-amber-400 font-semibold">IT Advent 2026</span>',
+                footerLine2: 'Tip: Enable <strong>Developer Mode</strong> in the top bar to preview locked days ahead of time!',
+                categories: {
+                    all: "All (24)",
+                    programming: "Programming",
+                    database: "Database & SQL",
+                    analytics: "Data Analytics",
+                    devops: "DevOps & Architecture"
+                }
+            }
+        };
+
+        // =========================================================================
+        // 2. SZAKMAI TARTALOM: 24 IT JÓTANÁCS MINDHÁROM NYELVEN (HU, DE, EN)
+        // =========================================================================
+        const adventTips = [
+            {
+                day: 1,
+                filterKey: "database",
+                icon: "⚡",
+                lang: "SQL",
+                code: `-- ❌ LASSÚ / LANGSAM / SLOW (Full Table Scan):
+SELECT order_id, total_amount
+FROM orders
+WHERE YEAR(created_at) = 2026 AND MONTH(created_at) = 12;
+
+-- ✅ GYORS / SCHNELL / FAST (Index Range Scan - SARGable):
+SELECT order_id, total_amount
+FROM orders
+WHERE created_at >= '2026-12-01'
+  AND created_at <  '2027-01-01';`,
+                locales: {
+                    hu: {
+                        category: "SQL & Optimalizálás",
+                        title: "Írj SARGable lekérdezéseket: ne csomagold függvénybe az indexelt oszlopot!",
+                        explanation: [
+                            "A SARGable (Search ARGument ABLE) lekérdezések lehetővé teszik, hogy az adatbázis-motor kihasználja a B-Tree indexeket (Index Seek), ahelyett, hogy a teljes táblát végigolvasná (Full Table Scan).",
+                            "Ha a WHERE feltételben függvényt alkalmazol egy indexelt dátum- vagy szöveges oszlopra (pl. YEAR(created_at) = 2026), az index használhatatlanná válik. Ehelyett használj zárt-nyílt intervallumot!"
+                        ],
+                        takeaway: "Nagy tábláknál egy SARGable átírás akár 100x gyorsabb futást és töredék I/O terhelést eredményezhet."
+                    },
+                    de: {
+                        category: "SQL & Optimierung",
+                        title: "Schreibe SARGable-Abfragen: Verpakke indexierte Spalten nicht in Funktionen!",
+                        explanation: [
+                            "SARGable-Abfragen (Search ARGument ABLE) ermöglichen es der Datenbank-Engine, B-Tree-Indizes (Index Seek) zu nutzen, statt die gesamte Tabelle zu durchsuchen (Full Table Scan).",
+                            "Wenn du in der WHERE-Klausel eine Funktion auf eine indexierte Spalte anwendest (z. B. YEAR(created_at) = 2026), wird der Index unbrauchbar. Verwende stattdessen ein halboffenes Zeitintervall!"
+                        ],
+                        takeaway: "Bei großen Tabellen kann eine SARGable-Umschreibung zu einer bis zu 100-fach schnelleren Ausführung und minimaler I/O-Last führen."
+                    },
+                    en: {
+                        category: "SQL & Optimization",
+                        title: "Write SARGable queries: don't wrap indexed columns in functions!",
+                        explanation: [
+                            "SARGable (Search ARGument ABLE) queries allow the database engine to leverage B-Tree indexes (Index Seek) instead of scanning the entire table (Full Table Scan).",
+                            "Applying a function to an indexed column in the WHERE clause (e.g., YEAR(created_at) = 2026) invalidates the index. Use a half-open range comparison instead!"
+                        ],
+                        takeaway: "On large tables, rewriting queries to be SARGable can speed up execution by 100x and drastically cut disk I/O."
+                    }
+                }
+            },
+            {
+                day: 2,
+                filterKey: "programming",
+                icon: "🐍",
+                lang: "Python",
+                code: `# ❌ MEMÓRIAIGÉNYES / SPEICHERINTENSIV / MEMORY-HEAVY:
+errors = [line for line in open("app.log") if "ERROR" in line]
+
+# ✅ MEMÓRIABARÁT / SPEICHERSCHONEND / MEMORY-SAFE (Generator):
+def stream_errors(filepath):
+    with open(filepath, "r", encoding="utf-8") as f:
+        for line in f:
+            if "ERROR" in line:
+                yield line.strip()
+
+for err in stream_errors("app.log"):
+    process(err)`,
+                locales: {
+                    hu: {
+                        category: "Python & Memória",
+                        title: "Használj generátorokat hatalmas adatfolyamok feldolgozásához!",
+                        explanation: [
+                            "Amikor több gigabájtos logfájlokat vagy CSV-ket dolgozol fel Pythonban, a list comprehension ([...]) az összes elemet egyszerre betölti a RAM-ba, ami könnyen MemoryError-hoz vezet.",
+                            "A generátor kifejezések ((...)) és a yield kulcsszó lusta kiértékelést (lazy evaluation) használnak: egyszerre mindig csak egyetlen elemet tartanak a memóriában."
+                        ],
+                        takeaway: "Konstans O(1) memóriahasználattal dolgozhatsz fel akár több tíz gigabájtos fájlokat is."
+                    },
+                    de: {
+                        category: "Python & Speicher",
+                        title: "Nutze Generatoren zur Verarbeitung riesiger Datenströme!",
+                        explanation: [
+                            "Bei der Verarbeitung mehrerer Gigabyte großer Log- oder CSV-Dateien in Python lädt eine List Comprehension ([...]) alle Elemente gleichzeitig in den RAM, was schnell zu einem MemoryError führt.",
+                            "Generator-Ausdrücke ((...)) und das Schlüsselwort yield nutzen Lazy Evaluation: Sie halten immer nur ein einziges Element im Speicher."
+                        ],
+                        takeaway: "Mit konstantem O(1)-Speicherverbrauch lassen sich selbst Dutzende Gigabyte große Dateien problemlos verarbeiten."
+                    },
+                    en: {
+                        category: "Python & Memory",
+                        title: "Use generators to process massive data streams!",
+                        explanation: [
+                            "When parsing multi-gigabyte log or CSV files in Python, a list comprehension ([...]) loads every element into RAM at once, easily triggering an Out-Of-Memory error.",
+                            "Generator expressions ((...)) and the yield keyword rely on lazy evaluation, keeping only a single item in memory at any given time."
+                        ],
+                        takeaway: "Process tens of gigabytes of data with constant O(1) memory overhead."
+                    }
+                }
+            },
+            {
+                day: 3,
+                filterKey: "database",
+                icon: "🔍",
+                lang: "SQL (PostgreSQL)",
+                code: `-- Refresh outdated table statistics:
+ANALYZE sales_fact;
+
+-- Measure actual execution plan and buffer I/O:
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT customer_id, SUM(revenue)
+FROM sales_fact
+WHERE sale_date >= '2026-11-01'
+GROUP BY customer_id;`,
+                locales: {
+                    hu: {
+                        category: "Adatbázis & DWH",
+                        title: "Ne csak nézd, mérd is: EXPLAIN (ANALYZE, BUFFERS)",
+                        explanation: [
+                            "Sok fejlesztő csak sima EXPLAIN-t futtat, ami csupán a lekérdezéstervező becslését mutatja. A valódi szűk keresztmetszeteket az EXPLAIN (ANALYZE, BUFFERS) tárja fel.",
+                            "Ez lefuttatja a lekérdezést, és megmutatja a tényleges sorok számát (ha a becsült és valós sorok száma nagyságrendekkel eltér, elavult a statisztika – futtass ANALYZE-t!), valamint a memóriából vs. lemezről olvasott blokkok arányát."
+                        ],
+                        takeaway: "A 'shared hit' a gyors RAM találatokat, a 'shared read' a lassú lemezes olvasásokat jelzi."
+                    },
+                    de: {
+                        category: "Datenbank & DWH",
+                        title: "Nicht nur raten, sondern messen: EXPLAIN (ANALYZE, BUFFERS)",
+                        explanation: [
+                            "Viele Entwickler führen nur ein einfaches EXPLAIN aus, was lediglich die Schätzung des Query-Planers zeigt. Echte Engpässe deckt erst EXPLAIN (ANALYZE, BUFFERS) auf.",
+                            "Es führt die Abfrage real aus und zeigt die tatsächliche Zeilenanzahl (weicht sie stark ab, sind die Statistiken veraltet – ANALYZE ausführen!) sowie das Verhältnis von RAM- zu Festplattenzugriffen."
+                        ],
+                        takeaway: "'shared hit' steht für schnelle RAM-Treffer, während 'shared read' langsame Lesevorgänge von der Festplatte anzeigt."
+                    },
+                    en: {
+                        category: "Database & DWH",
+                        title: "Don't just guess, measure: EXPLAIN (ANALYZE, BUFFERS)",
+                        explanation: [
+                            "Running a plain EXPLAIN only displays the query planner's estimates. True bottlenecks are revealed by EXPLAIN (ANALYZE, BUFFERS).",
+                            "It executes the query and exposes actual row counts (if estimated vs. actual rows differ by orders of magnitude, run ANALYZE!) along with cache hits vs. disk reads."
+                        ],
+                        takeaway: "'shared hit' indicates fast RAM cache hits, while 'shared read' highlights expensive disk I/O."
+                    }
+                }
+            },
+            {
+                day: 4,
+                filterKey: "programming",
+                icon: "🕵️",
+                lang: "Bash / Git",
+                code: `git bisect start
+git bisect bad                 # Current commit has the bug
+git bisect good v2.4.0         # Known good release
+
+# Automated search with a test script:
+git bisect run pytest tests/test_checkout.py
+
+# Return to normal branch state when done:
+git bisect reset`,
+                locales: {
+                    hu: {
+                        category: "Git & Hibakeresés",
+                        title: "Találd meg a hibát okozó commitot másodpercek alatt: git bisect",
+                        explanation: [
+                            "Ha egy funkció múlt héten még működött, de ma már hibás, és közben 80 commit érkezett a repositoryba, ne egyesével nézd át őket!",
+                            "A git bisect bináris keresést végez a commit-történetben: megadsz egy rossz (jelenlegi) és egy utolsó ismert jó commitot, a Git pedig 6-7 lépésben pontosan rámutat a hibát bevezető változtatásra."
+                        ],
+                        takeaway: "Még automatizálható is: egy teszt szkripttel a Git emberi beavatkozás nélkül megtalálja a hibás commitot."
+                    },
+                    de: {
+                        category: "Git & Debugging",
+                        title: "Finde den fehlerhaften Commit in Sekunden: git bisect",
+                        explanation: [
+                            "Wenn eine Funktion letzte Woche noch lief, heute aber defekt ist und dazwischen 80 Commits liegen, solltest du sie nicht einzeln durchsuchen!",
+                            "git bisect führt eine binäre Suche in der Commit-Historie durch: Du gibst einen fehlerhaften und einen letzten bekannten guten Commit an, und Git findet die Ursache in 6–7 Schritten."
+                        ],
+                        takeaway: "Vollautomatisierbar: Mit einem Testskript findet Git den schuldigen Commit ganz ohne manuelles Eingreifen."
+                    },
+                    en: {
+                        category: "Git & Debugging",
+                        title: "Pinpoint the bug-introducing commit in seconds: git bisect",
+                        explanation: [
+                            "If a feature worked last week but is broken today with 80 commits in between, don't inspect them one by one!",
+                            "git bisect performs a binary search across your commit history: mark a bad commit and a known good commit, and Git narrows down the exact culprit in 6–7 steps."
+                        ],
+                        takeaway: "Even better, pass a unit test command to 'git bisect run' to automate the entire hunt."
+                    }
+                }
+            },
+            {
+                day: 5,
+                filterKey: "analytics",
+                icon: "📊",
+                lang: "Python (Pandas / NumPy)",
+                code: `import numpy as np
+import pandas as pd
+
+# ✅ Vectorized conditional logic with np.select:
+conditions = [
+    (df["order_value"] >= 50000) & (df["is_vip"]),
+    (df["order_value"] >= 20000)
+]
+choices = ["Platinum", "Gold"]
+
+df["tier"] = np.select(conditions, choices, default="Standard")`,
+                locales: {
+                    hu: {
+                        category: "Adatelemzés & Pandas",
+                        title: "Vektorizáció vs. iterrows(): 50x gyorsabb adattranszformáció",
+                        explanation: [
+                            "A Pandas DataFrame-eken végzett for ciklus vagy .iterrows() soronként Python objektumokat példányosít, ami rendkívül lassú.",
+                            "Használj vektorizált NumPy/Pandas műveleteket (np.where, np.select, .str, .dt), amelyek C-szinten, egyszerre hajtják végre a műveletet a teljes oszlopon."
+                        ],
+                        takeaway: "1 millió soros táblán az iterrows() több percig tart, míg az np.select() 15 milliszekundum alatt lefut."
+                    },
+                    de: {
+                        category: "Datenanalyse & Pandas",
+                        title: "Vektorisierung vs. iterrows(): 50x schnellere Datentransformation",
+                        explanation: [
+                            "For-Schleifen oder .iterrows() auf Pandas-DataFrames instanziieren für jede Zeile ein Python-Objekt, was extrem langsam ist.",
+                            "Nutze vektorisierte NumPy/Pandas-Operationen (np.where, np.select, .str, .dt), die Berechnungen auf C-Ebene gleichzeitig über gesamte Spalten ausführen."
+                        ],
+                        takeaway: "Bei 1 Million Zeilen dauert iterrows() mehrere Minuten, während np.select() in ca. 15 Millisekunden fertig ist."
+                    },
+                    en: {
+                        category: "Data Analytics & Pandas",
+                        title: "Vectorization vs. iterrows(): 50x faster data transformations",
+                        explanation: [
+                            "Using for-loops or .iterrows() on Pandas DataFrames instantiates Python objects row by row, which is painfully slow.",
+                            "Leverage vectorized NumPy/Pandas operations (np.where, np.select, .str, .dt) that execute at C speed across entire arrays simultaneously."
+                        ],
+                        takeaway: "On 1 million rows, iterrows() can take minutes while np.select() finishes in ~15 milliseconds."
+                    }
+                }
+            },
+            {
+                day: 6,
+                filterKey: "analytics",
+                icon: "🔄",
+                lang: "SQL",
+                code: `-- Idempotent daily partition load inside a transaction:
+BEGIN;
+
+DELETE FROM dwh.daily_metrics
+WHERE metric_date = '2026-12-06';
+
+INSERT INTO dwh.daily_metrics (metric_date, channel, users, revenue)
+SELECT event_date, utm_source, COUNT(DISTINCT user_id), SUM(amount)
+FROM staging.raw_events
+WHERE event_date = '2026-12-06'
+GROUP BY 1, 2;
+
+COMMIT;`,
+                locales: {
+                    hu: {
+                        category: "Adatarchitektúra & ETL",
+                        title: "Építs idempotens adatbetöltő (ETL/ELT) folyamatokat!",
+                        explanation: [
+                            "Egy adatpipeline előbb-utóbb el fog hasalni hálózati hiba vagy időtúllépés miatt. Ha újraindítod, nem duplikálhatja az adatokat!",
+                            "Az idempotencia azt jelenti, hogy a folyamat ugyanazzal a bemenettel többször lefuttatva is pontosan ugyanazt az állapotot eredményezi. Használj MERGE (UPSERT) utasítást vagy partíció-szintű DELETE + INSERT mintát."
+                        ],
+                        takeaway: "Az idempotens pipeline-ok megmentik a hétvégédet: nyugodtan újraindíthatók bármilyen hiba után."
+                    },
+                    de: {
+                        category: "Datenarchitektur & ETL",
+                        title: "Baue idempotente Datenladeprozesse (ETL/ELT)!",
+                        explanation: [
+                            "Jede Datenpipeline wird irgendwann durch Netzwerkfehler oder Timeouts abbrechen. Bei einem Neustart dürfen dabei keine Duplikate entstehen!",
+                            "Idempotenz bedeutet, dass ein Prozess bei mehrfacher Ausführung mit denselben Eingaben exakt denselben Zielzustand erzeugt. Nutze MERGE (UPSERT) oder ein partitionsbasiertes DELETE + INSERT-Muster."
+                        ],
+                        takeaway: "Idempotente Pipelines retten dein Wochenende: Sie lassen sich nach jedem Fehler gefahrlos neu starten."
+                    },
+                    en: {
+                        category: "Data Architecture & ETL",
+                        title: "Build idempotent ETL/ELT data pipelines!",
+                        explanation: [
+                            "Every data pipeline will eventually fail due to network glitches or timeouts. Re-running it must never produce duplicate records!",
+                            "Idempotency ensures that running a job multiple times with the same input yields the exact same state. Use MERGE (UPSERT) or transactional partition DELETE + INSERT patterns."
+                        ],
+                        takeaway: "Idempotent pipelines save your weekends—they can be safely retried after any transient failure."
+                    }
+                }
+            },
+            {
+                day: 7,
+                filterKey: "database",
+                icon: "🪟",
+                lang: "SQL",
+                code: `-- Latest login per user & elapsed time since previous login:
+WITH ranked_logins AS (
+    SELECT 
+        user_id,
+        login_at,
+        LAG(login_at) OVER (PARTITION BY user_id ORDER BY login_at) AS prev_login,
+        ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_at DESC) AS rn
+    FROM user_logins
+)
+SELECT user_id, login_at, login_at - prev_login AS time_since_last
+FROM ranked_logins
+WHERE rn = 1;`,
+                locales: {
+                    hu: {
+                        category: "SQL & Ablakfüggvények",
+                        title: "Ön-JOIN helyett használj Window Function-öket (LAG, LEAD, ROW_NUMBER)!",
+                        explanation: [
+                            "Korábbi sorokkal való összehasonlításhoz (pl. előző havi bevételhez képesti növekedés vagy felhasználónkénti legutóbbi esemény) sokan drága ön-JOIN-okat írnak.",
+                            "Az SQL ablakfüggvények (OVER PARTITION BY ... ORDER BY ...) egyetlen menetben, rendezetten számolják ki a mozgóátlagokat, rangsorokat és előző/következő értékeket."
+                        ],
+                        takeaway: "Tisztább kód, kevesebb al-lekérdezés és lényegesen jobb végrehajtási terv."
+                    },
+                    de: {
+                        category: "SQL & Window Functions",
+                        title: "Nutze Window Functions (LAG, LEAD, ROW_NUMBER) statt Self-JOINs!",
+                        explanation: [
+                            "Um Zeilen mit vorherigen Einträgen zu vergleichen (z. B. Umsatzwachstum zum Vormonat oder letztes Ereignis pro Nutzer), schreiben viele teure Self-JOINs.",
+                            "SQL-Window-Functions (OVER PARTITION BY ... ORDER BY ...) berechnen gleitende Durchschnitte, Rankings und Nachbarwerte in einem einzigen Durchlauf."
+                        ],
+                        takeaway: "Saubererer Code, weniger Subqueries und ein deutlich effizienterer Ausführungsplan."
+                    },
+                    en: {
+                        category: "SQL & Window Functions",
+                        title: "Replace expensive Self-JOINs with Window Functions (LAG, LEAD, ROW_NUMBER)!",
+                        explanation: [
+                            "To compare rows against previous events (such as month-over-month growth or latest user activity), developers often write costly self-joins.",
+                            "SQL Window Functions (OVER PARTITION BY ... ORDER BY ...) compute rankings, moving averages, and adjacent row values in a single pass."
+                        ],
+                        takeaway: "Cleaner queries, fewer subqueries, and vastly superior execution plans."
+                    }
+                }
+            },
+            {
+                day: 8,
+                filterKey: "devops",
+                icon: "🐳",
+                lang: "Dockerfile",
+                code: `# Stage 1: Build environment
+FROM python:3.12-slim AS builder
+WORKDIR /app
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: Clean runtime image
+FROM python:3.12-slim
+WORKDIR /app
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY src/ ./src/
+USER nobody
+CMD ["python", "src/main.py"]`,
+                locales: {
+                    hu: {
+                        category: "DevOps & Docker",
+                        title: "Csökkentsd a Docker image méretét 90%-kal Multi-Stage Builddel!",
+                        explanation: [
+                            "A fordítóprogramokat, SDK-kat és build eszközöket (pl. gcc, npm, go compiler) tartalmazó Docker image-ek hatalmasak (800 MB – 1.5 GB) és felesleges támadási felületet jelentenek.",
+                            "A Multi-stage build segítségével az első fázisban lefordítod az alkalmazást, a második fázisban pedig csak a kész binárist vagy csomagot másolod át egy minimális futtatókörnyezetbe."
+                        ],
+                        takeaway: "Gyorsabb CI/CD deploy, alacsonyabb felhős tárhelyköltség és sokkal kevesebb CVE sebezhetőség."
+                    },
+                    de: {
+                        category: "DevOps & Docker",
+                        title: "Reduziere deine Docker-Image-Größe um 90 % mit Multi-Stage Builds!",
+                        explanation: [
+                            "Docker-Images mit Compilern, SDKs und Build-Tools (z. B. gcc, npm) sind riesig (800 MB – 1,5 GB) und vergrößern die Angriffsfläche unnötig.",
+                            "Mit Multi-Stage Builds kompilierst du die Anwendung in der ersten Phase und kopierst nur die fertigen Artefakte in eine minimale Laufzeitumgebung."
+                        ],
+                        takeaway: "Schnellere CI/CD-Deployments, geringere Registry-Kosten und deutlich weniger CVE-Schwachstellen."
+                    },
+                    en: {
+                        category: "DevOps & Docker",
+                        title: "Shrink Docker image size by 90% using Multi-Stage Builds!",
+                        explanation: [
+                            "Docker images containing compilers, SDKs, and build tools (gcc, npm, etc.) bloat to 800 MB–1.5 GB and introduce unnecessary attack surfaces.",
+                            "Multi-stage builds compile dependencies in an initial builder stage and copy only the final runtime artifacts into a minimal production image."
+                        ],
+                        takeaway: "Faster CI/CD deployments, lower cloud storage costs, and far fewer CVE vulnerabilities."
+                    }
+                }
+            },
+            {
+                day: 9,
+                filterKey: "database",
+                icon: "📑",
+                lang: "SQL",
+                code: `-- Query:
+-- SELECT * FROM events WHERE tenant_id = 42 AND status = 'FAILED' AND created_at > '2026-12-01';
+
+-- ✅ Equality columns first, range column last:
+CREATE INDEX idx_events_tenant_status_date
+ON events (tenant_id, status, created_at);
+
+-- Bonus Partial Index for frequent failure lookups:
+CREATE INDEX idx_events_failed_only
+ON events (tenant_id, created_at)
+WHERE status = 'FAILED';`,
+                locales: {
+                    hu: {
+                        category: "Adatbázis & Indexelés",
+                        title: "Összetett indexek sorrendje: az Equality -> Range szabály",
+                        explanation: [
+                            "Ha több oszlopra hozol létre összetett (composite) indexet, az oszlopok sorrendje kritikus! A B-Tree index balról jobbra rendez.",
+                            "Mindig az egyenlőséggel (=) szűrt oszlopokat tedd előre, és a tartományra (<, >, BETWEEN) vagy rendezésre (ORDER BY) használt oszlopokat hátra."
+                        ],
+                        takeaway: "Ha a tartomány-oszlopot teszed előre, az utána következő index-oszlopokat az adatbázis már nem tudja hatékonyan keresésre használni."
+                    },
+                    de: {
+                        category: "Datenbank & Indexierung",
+                        title: "Reihenfolge bei Composite-Indizes: Die Equality -> Range Regel",
+                        explanation: [
+                            "Bei zusammengesetzten Indizes (Composite Indexes) ist die Reihenfolge der Spalten entscheidend, da ein B-Tree-Index von links nach rechts sortiert.",
+                            "Setze Spalten mit Gleichheitsfiltern (=) immer nach vorne und Bereichsfilter (<, >, BETWEEN) oder ORDER BY-Spalten ans Ende."
+                        ],
+                        takeaway: "Steht eine Bereichsspalte vorne, können nachfolgende Indexspalten nicht mehr effizient für die Suche genutzt werden."
+                    },
+                    en: {
+                        category: "Database & Indexing",
+                        title: "Composite index column order: the Equality -> Range rule",
+                        explanation: [
+                            "When creating multi-column composite indexes, column order is critical because B-Tree indexes sort strictly from left to right.",
+                            "Always place equality-filtered (=) columns first, followed by range (<, >, BETWEEN) or sorting (ORDER BY) columns."
+                        ],
+                        takeaway: "Placing a range column first prevents the engine from efficiently using subsequent columns in the index."
+                    }
+                }
+            },
+            {
+                day: 10,
+                filterKey: "programming",
+                icon: "⚡",
+                lang: "JavaScript",
+                code: `let currentController = null;
+let debounceTimer = null;
+
+function onSearchInput(query) {
+    clearTimeout(debounceTimer);
+    
+    debounceTimer = setTimeout(async () => {
+        if (currentController) currentController.abort();
+        currentController = new AbortController();
+
+        try {
+            const res = await fetch(\`/api/search?q=\${encodeURIComponent(query)}\`, {
+                signal: currentController.signal
+            });
+            const data = await res.json();
+            renderResults(data);
+        } catch (err) {
+            if (err.name !== "AbortError") console.error("Search error:", err);
+        }
+    }, 300);
+}`,
+                locales: {
+                    hu: {
+                        category: "JavaScript & Teljesítmény",
+                        title: "Védd meg az API-t és a böngészőt: Debounce és AbortController",
+                        explanation: [
+                            "Élő keresőmezőknél minden billentyűleütésre API kérést indítani pazarló, ráadásul a lassabban visszatérő régebbi kérés felülírhatja az újabb eredményét (Race Condition).",
+                            "Kombináld a debounce késleltetést az AbortController-rel, így az újabb gépelés azonnal megszakítja a még folyamatban lévő előző HTTP kérést!"
+                        ],
+                        takeaway: "Megszünteti a villódzó keresési találatokat és drasztikusan csökkenti a backend terhelését."
+                    },
+                    de: {
+                        category: "JavaScript & Performance",
+                        title: "Schütze API und Browser: Debounce & AbortController",
+                        explanation: [
+                            "Bei Live-Suchfeldern bei jedem Tastenanschlag einen API-Request zu senden ist verschwenderisch – zudem können ältere, langsamere Antworten neuere Ergebnisse überschreiben (Race Condition).",
+                            "Kombiniere Debouncing mit einem AbortController, um laufende vorherige HTTP-Anfragen bei neuer Eingabe sofort abzubrechen!"
+                        ],
+                        takeaway: "Verhindert flackernde Suchergebnisse und reduziert die Backend-Last drastisch."
+                    },
+                    en: {
+                        category: "JavaScript & Performance",
+                        title: "Protect your API and browser: Debounce + AbortController",
+                        explanation: [
+                            "Firing an API request on every keystroke wastes bandwidth and risks race conditions where a slow older response overwrites a newer result.",
+                            "Combine debouncing with AbortController so any new keystroke immediately cancels in-flight HTTP requests!"
+                        ],
+                        takeaway: "Eliminates UI flickering and dramatically cuts unnecessary backend load."
+                    }
+                }
+            },
+            {
+                day: 11,
+                filterKey: "analytics",
+                icon: "🛡️",
+                lang: "SQL (PostgreSQL)",
+                code: `-- Blocking data quality assertion at the end of an ETL job:
+DO $$
+DECLARE
+    null_count INT;
+    dup_count INT;
+BEGIN
+    SELECT COUNT(*) INTO null_count FROM dwh.fact_orders WHERE customer_id IS NULL;
+    SELECT COUNT(*) - COUNT(DISTINCT order_id) INTO dup_count FROM dwh.fact_orders;
+
+    IF null_count > 0 OR dup_count > 0 THEN
+        RAISE EXCEPTION 'Data Quality Failure! NULL customer_id: %, Duplicate order_id: %', null_count, dup_count;
+    END IF;
+END $$;`,
+                locales: {
+                    hu: {
+                        category: "Adatminőség & Tesztelés",
+                        title: "Automatizált adatminőség-ellenőrzés (Data Contracts) minden betöltésnél",
+                        explanation: [
+                            "A legrosszabb hiba az adatelemzésben nem az, amikor elhasal a riport, hanem amikor csendben hibás számokat mutat (pl. NULL értékek vagy duplikált kulcsok miatt).",
+                            "Építs be egyszerű, blokkoló adatminőségi ellenőrzéseket (assertions) a pipeline végére, mielőtt a tábla élesedik a BI eszközökben."
+                        ],
+                        takeaway: "Jobb egy 5 perces késés a riportban egy hibajelzés miatt, mint egy rossz üzleti döntés hibás adatok alapján."
+                    },
+                    de: {
+                        category: "Datenqualität & Testing",
+                        title: "Automatisierte Datenqualitätsprüfungen (Data Contracts) bei jedem Load",
+                        explanation: [
+                            "Der schlimmste Fehler in der Datenanalyse ist nicht ein abgestürzter Report, sondern ein Dashboard, das unbemerkt falsche Zahlen anzeigt (z. B. durch NULLs oder Duplikate).",
+                            "Integriere blockierende Qualitätsprüfungen (Assertions) am Ende deiner Pipeline, bevor Daten für BI-Tools freigegeben werden."
+                        ],
+                        takeaway: "Lieber 5 Minuten Verzögerung durch einen Alert als eine falsche Geschäftsentscheidung auf Basis fehlerhafter Daten."
+                    },
+                    en: {
+                        category: "Data Quality & Testing",
+                        title: "Automated data quality checks (Data Contracts) on every load",
+                        explanation: [
+                            "The worst failure in analytics isn't a crashed job—it's a dashboard silently displaying corrupted numbers due to unexpected NULLs or duplicate keys.",
+                            "Add blocking data quality assertions at the end of your pipeline before publishing tables to BI tools."
+                        ],
+                        takeaway: "A 5-minute alert delay is always better than an executive decision made on broken metrics."
+                    }
+                }
+            },
+            {
+                day: 12,
+                filterKey: "devops",
+                icon: "💻",
+                lang: "Bash",
+                code: `# Top 10 endpoints returning HTTP 500+ errors from JSON logs:
+cat app.jsonl \
+  | jq -r 'select(.status >= 500) | .path' \
+  | sort \
+  | uniq -c \
+  | sort -nr \
+  | head -n 10`,
+                locales: {
+                    hu: {
+                        category: "Linux & Parancssor",
+                        title: "Villámgyors logelemzés terminálból: awk, jq és sort",
+                        explanation: [
+                            "Nem kell egy 2 GB-os JSON vagy Nginx logfájlt letölteni a gépedre és Pythonban megnyitni, ha csak a leggyakoribb hibakódokra vagy lassú végpontokra vagy kíváncsi.",
+                            "A Unix pipe-ok (|, jq, sort, uniq -c) streamelve, szinte nulla memóriával elemzik ki a logokat közvetlenül a szerveren."
+                        ],
+                        takeaway: "Pár másodperc alatt kideríthető egy incidens gyökérokát okozó IP vagy végpont."
+                    },
+                    de: {
+                        category: "Linux & Kommandozeile",
+                        title: "Blitzschnelle Log-Analyse im Terminal: awk, jq und sort",
+                        explanation: [
+                            "Du musst keine 2 GB große JSON- oder Nginx-Logdatei lokal herunterladen, um die häufigsten Fehlercodes oder langsamen Endpunkte zu finden.",
+                            "Unix-Pipes (|, jq, sort, uniq -c) analysieren Logs im Streaming-Verfahren mit minimalem Speicherbedarf direkt auf dem Server."
+                        ],
+                        takeaway: "In wenigen Sekunden lässt sich die verursachende IP oder der fehlerhafte Endpunkt bei einem Vorfall ermitteln."
+                    },
+                    en: {
+                        category: "Linux & Command Line",
+                        title: "Blazing-fast terminal log analysis with jq, sort, and uniq",
+                        explanation: [
+                            "You don't need to download a 2 GB JSON or Nginx log file locally just to find top error codes or failing endpoints.",
+                            "Unix pipes (|, jq, sort, uniq -c) stream through massive logs directly on the server with near-zero memory footprint."
+                        ],
+                        takeaway: "Identify the exact endpoint or IP causing a production incident in seconds."
+                    }
+                }
+            },
+            {
+                day: 13,
+                filterKey: "database",
+                icon: "🧩",
+                lang: "SQL",
+                code: `-- Clean conditional aggregation using FILTER (WHERE ...):
+SELECT 
+    DATE_TRUNC('day', created_at) AS day,
+    COUNT(*) AS total_payments,
+    COUNT(*) FILTER (WHERE status = 'SUCCEEDED') AS paid_count,
+    COUNT(*) FILTER (WHERE status = 'FAILED') AS failed_count,
+    SUM(amount) FILTER (WHERE status = 'SUCCEEDED') AS net_revenue
+FROM payments
+GROUP BY 1
+ORDER BY 1 DESC;`,
+                locales: {
+                    hu: {
+                        category: "SQL & Adatmodellezés",
+                        title: "Használj szűrt aggregációt: FILTER (WHERE ...)",
+                        explanation: [
+                            "Amikor egyetlen lekérdezésben több különböző feltétel szerinti darabszámot vagy összeget szeretnél kiszámolni (pl. sikeres vs. sikertelen fizetések), sokan több LEFT JOIN-t vagy bonyolult CASE WHEN-t írnak.",
+                            "A modern SQL szabvány (PostgreSQL, SQLite, DuckDB) támogatja az aggregátumfüggvények utáni FILTER (WHERE ...) szintaxist, ami sokkal olvashatóbb és gyakran gyorsabb is."
+                        ],
+                        takeaway: "Tisztább, rövidebb és önmagát dokumentáló analitikai SQL lekérdezések."
+                    },
+                    de: {
+                        category: "SQL & Datenmodellierung",
+                        title: "Nutze gefilterte Aggregationen: FILTER (WHERE ...)",
+                        explanation: [
+                            "Wenn in einer Abfrage mehrere Kennzahlen mit unterschiedlichen Bedingungen berechnet werden (z. B. erfolgreiche vs. fehlgeschlagene Zahlungen), werden oft komplexe CASE WHEN-Konstrukte genutzt.",
+                            "Der moderne SQL-Standard (PostgreSQL, SQLite, DuckDB) unterstützt FILTER (WHERE ...) direkt nach Aggregatfunktionen – deutlich lesbarer und oft performanter."
+                        ],
+                        takeaway: "Saubere, kompakte und selbstdokumentierende analytische SQL-Abfragen."
+                    },
+                    en: {
+                        category: "SQL & Data Modeling",
+                        title: "Use filtered aggregations: FILTER (WHERE ...)",
+                        explanation: [
+                            "When computing multiple conditional counts or sums in a single query (e.g., succeeded vs. failed payments), verbose CASE WHEN blocks clutter your SQL.",
+                            "Modern SQL engines (PostgreSQL, SQLite, DuckDB) support the FILTER (WHERE ...) clause directly on aggregate functions for cleaner and faster queries."
+                        ],
+                        takeaway: "Produces concise, readable, and self-documenting analytical SQL."
+                    }
+                }
+            },
+            {
+                day: 14,
+                filterKey: "programming",
+                icon: "🚀",
+                lang: "Python",
+                code: `all_user_ids = list(range(1_000_000))
+banned_list = [999_999, 888_888, 777_777] # Imagine 50,000 items here!
+
+# ❌ SLOW O(n * m):
+# active = [u for u in all_user_ids if u not in banned_list]
+
+# ✅ FAST O(n + m):
+banned_set = set(banned_list)
+active = [u for u in all_user_ids if u not in banned_set]`,
+                locales: {
+                    hu: {
+                        category: "Python & Adatstruktúrák",
+                        title: "O(n) helyett O(1) keresés: használj set-et és dict-et!",
+                        explanation: [
+                            "Ha egy 100 000 elemű listában keresel elemeket a 'if x in my_list:' kifejezéssel egy cikluson belül, az O(n²) futásidejű lesz – ami percekig tarthat.",
+                            "Ha a keresési halmazt előre set()-té alakítod, a hash-tábla alapú keresés O(1) konstans idejű lesz."
+                        ],
+                        takeaway: "Egyetlen sornyi set() konverzió 10 000-szeres sebességnövekedést hozhat tagság-ellenőrzésnél."
+                    },
+                    de: {
+                        category: "Python & Datenstrukturen",
+                        title: "O(1) statt O(n) Suche: Nutze Sets und Dictionaries!",
+                        explanation: [
+                            "Wenn du in einer Schleife per 'if x in my_list:' in einer Liste mit 100.000 Einträgen suchst, entsteht eine O(n²)-Laufzeit, die Minuten dauern kann.",
+                            "Durch die vorherige Umwandlung in ein set() erfolgt die Suche über eine Hash-Tabelle in konstanter O(1)-Zeit."
+                        ],
+                        takeaway: "Eine einzige Zeile set()-Konvertierung kann die Ausführungsgeschwindigkeit um das 10.000-fache steigern."
+                    },
+                    en: {
+                        category: "Python & Data Structures",
+                        title: "O(1) vs. O(n) lookups: always use sets and dicts for membership tests!",
+                        explanation: [
+                            "Checking 'if x in my_list:' inside a loop over a 100,000-item list results in O(n²) quadratic complexity—turning seconds into minutes.",
+                            "Converting the lookup collection into a set() enables hash-table lookups in constant O(1) time."
+                        ],
+                        takeaway: "A single set() conversion can deliver a 10,000x speedup on membership checks."
+                    }
+                }
+            },
+            {
+                day: 15,
+                filterKey: "analytics",
+                icon: "🦆",
+                lang: "Python / DuckDB",
+                code: `import duckdb
+
+# Query Parquet files directly with SQL without ETL ingestion:
+result = duckdb.sql("""
+    SELECT 
+        country,
+        COUNT(*) AS orders,
+        ROUND(AVG(total_price), 2) AS avg_basket
+    FROM 's3://my-bucket/2026/12/*.parquet'
+    WHERE status = 'COMPLETED'
+    GROUP BY country
+    ORDER BY orders DESC
+    LIMIT 5
+""").df()
+
+print(result)`,
+                locales: {
+                    hu: {
+                        category: "Modern Data Stack",
+                        title: "Elemezz gigabájtos Parquet fájlokat lokálisan DuckDB-vel!",
+                        explanation: [
+                            "Nem kell mindig Spark klasztert indítani vagy adatbázisba tölteni az adatokat egy gyors ad-hoc elemzéshez. A DuckDB egy beágyazott, oszlopos analitikai adatbázis (az 'analitika SQLite-ja').",
+                            "Közvetlenül képes SQL-lel lekérdezni helyi vagy S3-on lévő Parquet, CSV és JSON fájlokat, teljes CPU-mag kihasználással és vektorizált motorral."
+                        ],
+                        takeaway: "Zero-setup, másodpercek alatt futó komplex SQL elemzések akár több tíz millió soron is a saját laptopodon."
+                    },
+                    de: {
+                        category: "Modern Data Stack",
+                        title: "Analysiere Gigabyte-große Parquet-Dateien lokal mit DuckDB!",
+                        explanation: [
+                            "Für schnelle Ad-hoc-Analysen musst du keinen Spark-Cluster starten. DuckDB ist eine eingebettete, spaltenorientierte analytische Datenbank (das 'SQLite für Analytics').",
+                            "Es fragt lokale oder auf S3 liegende Parquet-, CSV- und JSON-Dateien direkt per SQL ab – mit vektorisierter Engine und voller Multi-Core-Auslastung."
+                        ],
+                        takeaway: "Zero-Setup und blitzschnelle SQL-Analysen über Dutzende Millionen Zeilen direkt auf deinem Laptop."
+                    },
+                    en: {
+                        category: "Modern Data Stack",
+                        title: "Query gigabytes of Parquet files locally with DuckDB!",
+                        explanation: [
+                            "You don't always need a Spark cluster or warehouse ingestion for fast ad-hoc analytics. DuckDB is an in-process columnar analytical database (the 'SQLite for analytics').",
+                            "It queries local or S3 Parquet, CSV, and JSON files directly via SQL using a vectorized multi-core execution engine."
+                        ],
+                        takeaway: "Zero-setup, sub-second SQL analytics across tens of millions of rows right on your laptop."
+                    }
+                }
+            },
+            {
+                day: 16,
+                filterKey: "database",
+                icon: "📄",
+                lang: "SQL",
+                code: `-- ❌ SLOW on deep pages:
+SELECT id, created_at, title FROM articles
+ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 100000;
+
+-- ✅ CONSTANT SPEED (Keyset Pagination using last seen cursor):
+SELECT id, created_at, title FROM articles
+WHERE (created_at, id) < ('2026-12-10 14:30:00', 84920)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;`,
+                locales: {
+                    hu: {
+                        category: "API & Rendszertervezés",
+                        title: "OFFSET lapozás helyett használj Keyset (Cursor) Pagination-t!",
+                        explanation: [
+                            "A hagyományos LIMIT 20 OFFSET 100000 lapozásnál az adatbázisnak először ki kell olvasnia és rendeznie kell 100 020 sort, majd eldobnia az első 100 000-et. Minél hátrébb lapozol, annál lassabb lesz.",
+                            "A Keyset (cursor) lapozás az utoljára látott egyedi azonosító és időbélyeg alapján szűr, így a 10 000. oldal lekérése pontosan olyan gyors, mint az 1. oldalé!"
+                        ],
+                        takeaway: "Végtelen görgetésnél (infinite scroll) és nagy adat-exportoknál kötelező minta."
+                    },
+                    de: {
+                        category: "API & Systemdesign",
+                        title: "Nutze Keyset (Cursor) Pagination statt OFFSET!",
+                        explanation: [
+                            "Bei klassischem LIMIT 20 OFFSET 100000 muss die Datenbank erst 100.020 Zeilen lesen und sortieren, um dann 100.000 zu verwerfen. Je tiefer die Seite, desto langsamer die Abfrage.",
+                            "Keyset-Pagination filtert nach dem zuletzt gesehenen Zeitstempel und der ID – so lädt Seite 10.000 genauso schnell wie Seite 1!"
+                        ],
+                        takeaway: "Ein unverzichtbares Muster für Infinite Scroll und große API-Datenexporte."
+                    },
+                    en: {
+                        category: "API & System Design",
+                        title: "Replace slow OFFSET pagination with Keyset (Cursor) Pagination!",
+                        explanation: [
+                            "With traditional LIMIT 20 OFFSET 100000, the database must fetch and sort 100,020 rows only to discard the first 100,000—degrading linearly with page depth.",
+                            "Keyset (cursor) pagination filters by the last seen timestamp and unique ID, making page 10,000 just as fast as page 1!"
+                        ],
+                        takeaway: "Essential for infinite scroll UIs and high-volume API exports."
+                    }
+                }
+            },
+            {
+                day: 17,
+                filterKey: "devops",
+                icon: "🔐",
+                lang: "YAML (.pre-commit-config.yaml)",
+                code: `repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.4
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ['--maxkb=1024']`,
+                locales: {
+                    hu: {
+                        category: "Biztonság & DevSecOps",
+                        title: "Soha ne kommitolj titkokat: használj pre-commit hookot!",
+                        explanation: [
+                            "Egy véletlenül Gitbe feltöltött API kulcsot vagy adatbázis jelszót még akkor is visszafejtenek a botok a Git előzményekből, ha a következő commitban törlöd.",
+                            "Állíts be lokális pre-commit hookot (pl. gitleaks vagy detect-secrets), ami már a git commit pillanatában blokkolja a gyanús kulcsokat, mielőtt azok elhagynák a gépedet."
+                        ],
+                        takeaway: "A megelőzés mindig olcsóbb, mint az összes éles jelszó és API kulcs azonnali rotálása."
+                    },
+                    de: {
+                        category: "Sicherheit & DevSecOps",
+                        title: "Committe niemals Secrets: Nutze Pre-Commit-Hooks!",
+                        explanation: [
+                            "Ein versehentlich in Git gepushter API-Key oder ein Passwort wird von Bots selbst dann aus der Historie ausgelesen, wenn du es im nächsten Commit löschst.",
+                            "Richte lokale Pre-Commit-Hooks (z. B. gitleaks) ein, die verdächtige Schlüssel bereits beim git commit blockieren, bevor sie deinen Rechner verlassen."
+                        ],
+                        takeaway: "Prävention ist immer günstiger als die sofortige Rotation aller Produktiv-Passwörter und API-Keys."
+                    },
+                    en: {
+                        category: "Security & DevSecOps",
+                        title: "Never commit secrets: enforce local pre-commit hooks!",
+                        explanation: [
+                            "An API key or database password accidentally pushed to Git will be scraped from commit history by automated bots—even if you delete it in the very next commit.",
+                            "Configure local pre-commit hooks (such as gitleaks) to block secrets at commit time before they ever leave your machine."
+                        ],
+                        takeaway: "Prevention is infinitely cheaper than emergency credential rotation across production systems."
+                    }
+                }
+            },
+            {
+                day: 18,
+                filterKey: "analytics",
+                icon: "📦",
+                lang: "SQL (BigQuery)",
+                code: `CREATE TABLE analytics.user_events
+(
+    event_date DATE,
+    tenant_id STRING,
+    event_name STRING,
+    user_id INT64,
+    payload JSON
+)
+PARTITION BY event_date
+CLUSTER BY tenant_id, event_name
+OPTIONS (
+    require_partition_filter = TRUE -- Blocks accidental full scans!
+);`,
+                locales: {
+                    hu: {
+                        category: "Adattárház & Teljesítmény",
+                        title: "Particionálás és Clustering: csak azt olvasd be, amire szükséged van!",
+                        explanation: [
+                            "Felhős adattárházakban (BigQuery, Snowflake, Redshift) sokszor a beolvasott adatmennyiség (GB/TB) alapján fizetsz. A SELECT * és a szűretlen dátumok súlyos számlákat okoznak.",
+                            "Particionáld a nagy ténytáblákat dátum szerint, és klaszterezd (cluster / sort key) a leggyakrabban szűrt dimenziók (pl. tenant_id, event_type) alapján!"
+                        ],
+                        takeaway: "A partition pruning akár 95%-kal csökkentheti a lekérdezések költségét és futásidejét."
+                    },
+                    de: {
+                        category: "Data Warehouse & Performance",
+                        title: "Partitionierung & Clustering: Scanne nur die Daten, die du brauchst!",
+                        explanation: [
+                            "In Cloud-Data-Warehouses (BigQuery, Snowflake) zahlst du oft nach gescannter Datenmenge (GB/TB). SELECT * ohne Datumsfilter führt zu hohen Kosten.",
+                            "Partitioniere große Faktentabellen nach Datum und clustere sie nach häufig gefilterten Dimensionen (z. B. tenant_id, event_name)!"
+                        ],
+                        takeaway: "Partition Pruning kann Abfragekosten und Laufzeiten um bis zu 95 % reduzieren."
+                    },
+                    en: {
+                        category: "Data Warehouse & Performance",
+                        title: "Partitioning & Clustering: scan only the bytes you actually need!",
+                        explanation: [
+                            "In cloud data warehouses (BigQuery, Snowflake), costs are directly tied to bytes scanned. Running SELECT * without date filters leads to massive bills.",
+                            "Partition large fact tables by date and cluster them by high-cardinality filter columns (such as tenant_id and event_name)!"
+                        ],
+                        takeaway: "Effective partition pruning can slash query costs and runtimes by up to 95%."
+                    }
+                }
+            },
+            {
+                day: 19,
+                filterKey: "programming",
+                icon: "✂️",
+                lang: "Python",
+                code: `import re
+
+# ❌ DANGEROUS (nested quantifiers - ReDoS risk):
+# bad_pattern = re.compile(r"^([a-zA-Z0-9]+)+$")
+
+# ✅ SAFE & FAST (specific character class, compiled once):
+SAFE_SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+def is_valid_slug(text: str) -> bool:
+    return bool(SAFE_SLUG_PATTERN.match(text))`,
+                locales: {
+                    hu: {
+                        category: "Regex & Szövegfeldolgozás",
+                        title: "Kerüld a katasztrofális visszalépést (ReDoS) a reguláris kifejezésekben!",
+                        explanation: [
+                            "Az egymásba ágyazott kvantorok (pl. (a+)+ vagy .*.*=) bizonyos bemeneteknél exponenciális visszalépést (catastrophic backtracking) okoznak, ami 100%-ra pörgeti a CPU-t és lefagyasztja az alkalmazást.",
+                            "Mindig használj specifikus karakterosztályokat (pl. [^,]+ a .* helyett), és előre fordítsd le (re.compile) a gyakran használt mintákat."
+                        ],
+                        takeaway: "Egy rosszul megírt regex egyetlen HTTP kéréssel képes megbénítani egy Node.js vagy Python szervert."
+                    },
+                    de: {
+                        category: "Regex & Textverarbeitung",
+                        title: "Vermeide Catastrophic Backtracking (ReDoS) in regulären Ausdrücken!",
+                        explanation: [
+                            "Verschachtelte Quantifizierer (z. B. (a+)+) führen bei bestimmten Eingaben zu exponentiellem Backtracking, was die CPU auf 100 % auslastet und den Dienst blockiert.",
+                            "Verwende spezifische Zeichenklassen statt gierigem .* und kompiliere häufig genutzte Muster vorab mit re.compile."
+                        ],
+                        takeaway: "Ein fehlerhafter Regex kann einen Node.js- oder Python-Server mit einem einzigen HTTP-Request lahmlegen."
+                    },
+                    en: {
+                        category: "Regex & Text Processing",
+                        title: "Prevent Catastrophic Backtracking (ReDoS) in regular expressions!",
+                        explanation: [
+                            "Nested quantifiers (like (a+)+) trigger exponential backtracking on crafted inputs, spiking CPU to 100% and freezing your event loop or worker.",
+                            "Always use specific character classes instead of greedy .* and pre-compile frequently used patterns."
+                        ],
+                        takeaway: "A single poorly written regex can take down a Node.js or Python server with one HTTP request."
+                    }
+                }
+            },
+            {
+                day: 20,
+                filterKey: "database",
+                icon: "🔗",
+                lang: "SQL",
+                code: `-- ❌ DANGEROUS if blacklist.user_id contains any NULL:
+-- SELECT * FROM users WHERE id NOT IN (SELECT user_id FROM blacklist);
+
+-- ✅ SAFE & FAST (NULL-safe + short-circuit):
+SELECT u.id, u.email
+FROM users u
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM blacklist b
+    WHERE b.user_id = u.id
+);`,
+                locales: {
+                    hu: {
+                        category: "SQL & Adatbázis",
+                        title: "EXISTS vs. IN: mikor melyiket válaszd al-lekérdezéseknél?",
+                        explanation: [
+                            "Bár a modern optimalizálók sok esetet azonos tervre fordítanak, a NOT IN kifejezésnek van egy veszélyes csapdája: ha az al-lekérdezés eredményében akár egyetlen NULL érték is szerepel, a teljes NOT IN feltétel üres eredményt ad!",
+                            "Ezzel szemben a NOT EXISTS biztonságosan kezeli a NULL értékeket, és amint talál egy egyezést, azonnal megáll (short-circuit)."
+                        ],
+                        takeaway: "Kizáró szűréseknél a NOT IN helyett szinte mindig a NOT EXISTS a biztonságosabb választás."
+                    },
+                    de: {
+                        category: "SQL & Datenbank",
+                        title: "EXISTS vs. IN: Die gefährliche NULL-Falle bei Subqueries vermeiden!",
+                        explanation: [
+                            "NOT IN birgt eine tückische Falle: Enthält das Ergebnis der Unterabfrage auch nur einen einzigen NULL-Wert, liefert die gesamte NOT IN-Bedingung eine leere Ergebnismenge!",
+                            "NOT EXISTS hingegen behandelt NULL-Werte sicher und stoppt sofort beim ersten Treffer (Short-Circuit)."
+                        ],
+                        takeaway: "Für Ausschlussfilter ist NOT EXISTS fast immer sicherer und robuster als NOT IN."
+                    },
+                    en: {
+                        category: "SQL & Database",
+                        title: "EXISTS vs. IN: avoid the silent NULL trap in subqueries!",
+                        explanation: [
+                            "NOT IN has a notorious SQL pitfall: if the subquery returns even a single NULL value, the entire NOT IN predicate evaluates to UNKNOWN and returns zero rows!",
+                            "NOT EXISTS handles NULLs safely and short-circuits as soon as a matching row is found."
+                        ],
+                        takeaway: "For anti-joins and exclusion filters, prefer NOT EXISTS over NOT IN."
+                    }
+                }
+            },
+            {
+                day: 21,
+                filterKey: "devops",
+                icon: "⏱️",
+                lang: "Python",
+                code: `import time
+import random
+import requests
+
+def fetch_with_retry(url, max_retries=4):
+    for attempt in range(max_retries):
+        resp = requests.get(url, timeout=5)
+        if resp.status_code < 500 and resp.status_code != 429:
+            return resp
+        
+        # Exponential backoff + random jitter (0..0.5s)
+        sleep_time = (2 ** attempt) + random.uniform(0, 0.5)
+        time.sleep(sleep_time)
+    raise RuntimeError(f"Request failed after {max_retries} retries: {url}")`,
+                locales: {
+                    hu: {
+                        category: "Backend & Megbízhatóság",
+                        title: "Külső API hívásoknál használj exponenciális visszalépést Jitter-rel!",
+                        explanation: [
+                            "Ha egy külső szolgáltatás átmenetileg túlterhelt (HTTP 429 vagy 503), és minden kliens pontosan 1 másodperc múlva próbálkozik újra, az újabb szinkronizált terheléscsúcsot (Thundering Herd) okoz.",
+                            "Adj véletlenszerű eltolást (jitter) az exponenciálisan növekvő várakozási időhöz, hogy eloszlasd az újrapróbálkozásokat."
+                        ],
+                        takeaway: "Stabilabb mikroszolgáltatás-kommunikáció és kevesebb kaszkádolt leállás."
+                    },
+                    de: {
+                        category: "Backend & Zuverlässigkeit",
+                        title: "Nutze Exponential Backoff mit Jitter bei externen API-Aufrufen!",
+                        explanation: [
+                            "Wenn ein Dienst überlastet ist (HTTP 429/503) und alle Clients exakt nach 1 Sekunde erneut anfragen, entsteht eine synchronisierte Lastspitze (Thundering Herd).",
+                            "Füge der exponentiell steigenden Wartezeit einen Zufallswert (Jitter) hinzu, um Wiederholungsversuche zeitlich zu entzerren."
+                        ],
+                        takeaway: "Stabilere Microservice-Kommunikation und deutlich weniger Kaskadenausfälle."
+                    },
+                    en: {
+                        category: "Backend & Reliability",
+                        title: "Use Exponential Backoff with Jitter for external API retries!",
+                        explanation: [
+                            "When an upstream service is overloaded (HTTP 429 or 503) and every client retries at the exact same interval, it triggers a synchronized Thundering Herd spike.",
+                            "Add random jitter to your exponential backoff delay to spread retry traffic smoothly over time."
+                        ],
+                        takeaway: "Prevents cascading failures and improves resilience across distributed services."
+                    }
+                }
+            },
+            {
+                day: 22,
+                filterKey: "analytics",
+                icon: "📈",
+                lang: "SQL (PostgreSQL)",
+                code: `SELECT 
+    endpoint,
+    COUNT(*) AS req_count,
+    ROUND(AVG(duration_ms), 1) AS avg_ms,
+    PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_ms) AS p50_median,
+    PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_ms,
+    PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY duration_ms) AS p99_ms
+FROM api_logs
+WHERE created_at >= NOW() - INTERVAL '24 hours'
+GROUP BY endpoint
+ORDER BY p99_ms DESC;`,
+                locales: {
+                    hu: {
+                        category: "Adatelemzés & Vizualizáció",
+                        title: "Ne dőlj be az átlagnak: nézz mediánt, percentiliseket (P95, P99) és eloszlást!",
+                        explanation: [
+                            "Az aritmetikai átlag rendkívül érzékeny a kiugró értékekre (outliers). Ha 99 felhasználónak 100 ms alatt tölt be az oldal, 1 felhasználónak pedig 30 másodpercig, az átlag 399 ms lesz – ami egyik csoport valóságát sem tükrözi.",
+                            "Adatelemzésben és rendszer-monitorozásban használd a mediánt (P50) és a 95./99. percentilist (P95, P99)!"
+                        ],
+                        takeaway: "A P95 és P99 megmutatja, mit él át a legrosszabb helyzetben lévő 5% vagy 1% felhasználód."
+                    },
+                    de: {
+                        category: "Datenanalyse & Visualisierung",
+                        title: "Traue nicht dem Durchschnitt: Nutze Median und Perzentile (P95, P99)!",
+                        explanation: [
+                            "Der arithmetische Mittelwert reagiert extrem empfindlich auf Ausreißer. Laden 99 Nutzer in 100 ms und 1 Nutzer in 30 Sekunden, liegt der Schnitt bei 399 ms – was keine der Gruppen abbildet.",
+                            "Nutze in Datenanalyse und Monitoring stets den Median (P50) sowie das 95. und 99. Perzentil (P95, P99)!"
+                        ],
+                        takeaway: "P95 und P99 zeigen genau, was die am stärksten betroffenen 5 % bzw. 1 % deiner Nutzer erleben."
+                    },
+                    en: {
+                        category: "Data Analytics & Visualization",
+                        title: "Don't trust averages alone: measure medians and percentiles (P95, P99)!",
+                        explanation: [
+                            "Averages are heavily skewed by outliers. If 99 users experience 100 ms latency and 1 user waits 30 seconds, the average becomes 399 ms—representing neither group.",
+                            "In both product analytics and observability, track the median (P50) alongside P95 and P99 tail latencies!"
+                        ],
+                        takeaway: "P95 and P99 reveal the real experience of your slowest 5% and 1% of users."
+                    }
+                }
+            },
+            {
+                day: 23,
+                filterKey: "programming",
+                icon: "🧼",
+                lang: "TypeScript / JavaScript",
+                code: `// ✅ Clean code with Guard Clauses:
+function processOrder(order: Order | null): Result {
+    if (!order) {
+        return { ok: false, error: "Missing order" };
+    }
+    if (order.items.length === 0) {
+        return { ok: false, error: "Empty cart" };
+    }
+    if (order.isPaid) {
+        return { ok: true, status: "ALREADY_PROCESSED" };
+    }
+
+    // Happy path remains flat at the top indentation level:
+    return chargeCustomer(order);
+}`,
+                locales: {
+                    hu: {
+                        category: "Tiszta Kód & Architektúra",
+                        title: "Csökkentsd a beágyazást Guard Clause-okkal (Korai visszatérés)",
+                        explanation: [
+                            "A mélyen egymásba ágyazott if-else blokkok ('nyíl kód' / arrowhead anti-pattern) megnehezítik a kód olvasását és a peremfeltételek követését.",
+                            "Kezeld a hibás vagy speciális eseteket rögtön a függvény elején korai visszatéréssel (Guard Clause), így a fő üzleti logika ('happy path') a legfelső behúzási szinten marad."
+                        ],
+                        takeaway: "Kisebb kognitív terhelés, könnyebb karbantarthatóság és kevesebb logikai hiba."
+                    },
+                    de: {
+                        category: "Clean Code & Architektur",
+                        title: "Reduziere Verschachtelungen mit Guard Clauses (Early Return)",
+                        explanation: [
+                            "Tief verschachtelte if-else-Blöcke ('Arrowhead Anti-Pattern') erschweren das Lesen und das Nachvollziehen von Randbedingungen erheblich.",
+                            "Fange Fehler- und Sonderfälle direkt zu Beginn der Funktion per Early Return ab, sodass die Hauptlogik ('Happy Path') auf der obersten Einrückungsebene bleibt."
+                        ],
+                        takeaway: "Geringere kognitive Last, bessere Wartbarkeit und weniger Logikfehler."
+                    },
+                    en: {
+                        category: "Clean Code & Architecture",
+                        title: "Flatten nested conditionals with Guard Clauses (Early Returns)",
+                        explanation: [
+                            "Deeply nested if-else blocks (the 'arrowhead anti-pattern') make code harder to read and reason about.",
+                            "Validate edge cases and fail fast at the top of your function so the primary business logic ('happy path') stays unindented."
+                        ],
+                        takeaway: "Lower cognitive load, easier code reviews, and fewer edge-case bugs."
+                    }
+                }
+            },
+            {
+                day: 24,
+                filterKey: "devops",
+                icon: "🎄",
+                lang: "JSON (Feature Flag Config)",
+                code: `{
+  "release_window": "2026-12-24",
+  "deploy_freeze": true,
+  "feature_flags": {
+    "holiday_snow_effect": true,
+    "experimental_ai_checkout": false,
+    "graceful_degradation_mode": true
+  },
+  "uptime_target": "99.99%"
+}`,
+                locales: {
+                    hu: {
+                        category: "Ünnepi Rendszerüzemeltetés",
+                        title: "Soha ne deployolj péntek délután (és december 24-én) – fagyassz kódot!",
+                        explanation: [
+                            "Az ünnepi időszakban (Code Freeze) a csapatok nagy része pihen, miközben az e-kereskedelmi, pénzügyi és streaming rendszerek csúcsterhelésen futnak.",
+                            "A legjobb karácsonyi ajándék önmagadnak és a csapatodnak egy automatizált Feature Flag rendszer (amivel deploy nélkül kapcsolhatsz ki hibás funkciókat), valamint egy előre letesztelt vészhelyzeti runbook."
+                        ],
+                        takeaway: "Kellemes, incidensmentes karácsonyi ünnepeket és 99.99%-os rendelkezésre állást kívánunk! 🎁"
+                    },
+                    de: {
+                        category: "Feiertags-Operations & SRE",
+                        title: "Deploye niemals am Freitagnachmittag (oder an Heiligabend) – Code Freeze!",
+                        explanation: [
+                            "Während der Feiertage (Code Freeze) sind viele Teams im Urlaub, während E-Commerce-, Finanz- und Streaming-Systeme unter Spitzenlast laufen.",
+                            "Das beste Weihnachtsgeschenk für dein Team ist ein zuverlässiges Feature-Flag-System (um Funktionen ohne Deployment abzuschalten) sowie ein getestetes Notfall-Runbook."
+                        ],
+                        takeaway: "Frohe, störungsfreie Weihnachten und 99,99 % Verfügbarkeit für das neue Jahr! 🎁"
+                    },
+                    en: {
+                        category: "Holiday SRE & Operations",
+                        title: "Never deploy on Friday afternoon (or December 24) – enforce a Code Freeze!",
+                        explanation: [
+                            "During the holiday season (Code Freeze), engineering teams are on break while e-commerce, fintech, and streaming platforms face peak traffic.",
+                            "The best Christmas gift you can give your team is a reliable Feature Flag system (to toggle features off without redeploying) and a battle-tested incident runbook."
+                        ],
+                        takeaway: "Wishing you a peaceful, incident-free Christmas and 99.99% uptime in 2027! 🎁"
+                    }
+                }
+            }
+        ];
+
+        // =========================================================================
+        // 3. ÁLLAPOTKEZELÉS, NYELV ÉS DÁTUM LOGIKA
+        // =========================================================================
+        const STORAGE_KEY = 'it_advent_2026_opened_days';
+        const THEME_KEY = 'it_advent_2026_theme';
+        const SNOW_KEY = 'it_advent_2026_snow';
+        const LANG_KEY = 'it_advent_2026_lang';
+        const DEV_KEY = 'it_advent_2026_dev_mode';
+
+        let openedDays = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+        let currentLang = localStorage.getItem(LANG_KEY) || 'hu';
+        if (!uiTranslations[currentLang]) currentLang = 'hu';
+
+        let devMode = localStorage.getItem(DEV_KEY) === 'true';
+        let currentFilter = 'all';
+        let currentModalDay = null;
+        let snowEnabled = localStorage.getItem(SNOW_KEY) !== 'false';
+
+        // Valós idejű dátum meghatározása (2026. december 7-én az 1-7. napok nyithatók)
+        function getActiveDecemberDay() {
+            const now = new Date();
+            const month = now.getMonth(); // 0-indexed (11 = December)
+            const date = now.getDate();
+
+            if (month === 11) {
+                return Math.min(date, 24);
+            }
+            return month < 11 ? 0 : 24;
+        }
+
+        const currentMaxDay = getActiveDecemberDay();
+
+        function isDayUnlocked(day) {
+            if (devMode) return true;
+            return day <= currentMaxDay;
+        }
+
+        function saveOpenedDays() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([...openedDays]));
+            updateProgressUI();
+        }
+
+        function t() {
+            return uiTranslations[currentLang];
+        }
+
+        // =========================================================================
+        // 4. UI RENDERELÉS ÉS NYELVVÁLTÁS
+        // =========================================================================
+        const calendarGrid = document.getElementById('calendarGrid');
+        const openedCounter = document.getElementById('openedCounter');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const statusMessage = document.getElementById('statusMessage');
+        const currentDateBadge = document.getElementById('currentDateBadge');
+        const categoryFilterBar = document.getElementById('categoryFilterBar');
+        const devModeToggle = document.getElementById('devModeToggle');
+
+        // Kezdeti devMode állapot szinkronizálása
+        devModeToggle.checked = devMode;
+
+        function updateHeaderDate() {
+            const now = new Date();
+            const tr = t();
+            const monthName = tr.months[now.getMonth()];
+            currentDateBadge.textContent = tr.formatDate(now.getFullYear(), monthName, now.getDate());
+        }
+
+        function updateStaticTexts() {
+            const tr = t();
+            document.documentElement.lang = currentLang;
+            document.title = tr.pageTitle;
+
+            document.getElementById('mainTitle').textContent = tr.mainTitle;
+            document.getElementById('mainSubtitle').textContent = tr.mainSubtitle;
+            document.getElementById('devModeTextFull').textContent = tr.devModeFull;
+            document.getElementById('devModeTextShort').textContent = tr.devModeShort;
+            document.getElementById('devModeLabelContainer').title = tr.devModeTooltip;
+
+            document.getElementById('snowLabel').textContent = tr.snowLabel;
+            document.getElementById('snowToggleBtn').title = tr.snowTooltip;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('themeLabel').textContent = isDark ? tr.themeLight : tr.themeDark;
+            document.getElementById('themeToggleBtn').title = tr.themeTooltip;
+
+            document.getElementById('resetLabel').textContent = tr.resetLabel;
+            document.getElementById('resetProgressBtn').title = tr.resetTooltip;
+
+            document.getElementById('footerLine1').innerHTML = tr.footerLine1;
+            document.getElementById('footerLine2').innerHTML = tr.footerLine2;
+
+            document.getElementById('modalTakeawayHeading').textContent = tr.modalTakeawayHeading;
+            document.getElementById('prevDayBtn').textContent = tr.prevDay;
+            document.getElementById('nextDayBtn').textContent = tr.nextDay;
+            document.getElementById('shareTipText').textContent = tr.shareTip;
+
+            document.getElementById('resetModalTitle').textContent = tr.resetModalTitle;
+            document.getElementById('resetModalDesc').textContent = tr.resetModalDesc;
+            document.getElementById('cancelResetBtn').textContent = tr.resetCancel;
+            document.getElementById('confirmResetBtn').textContent = tr.resetConfirm;
+
+            // Nyelvválasztó gombok aktív állapota
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                const active = btn.dataset.lang === currentLang;
+                if (active) {
+                    btn.className = 'lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-amber-500 text-slate-950 shadow-sm';
+                } else {
+                    btn.className = 'lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+                }
+            });
+
+            // Felső számláló szöveg frissítése
+            const counterParent = openedCounter.parentElement;
+            counterParent.innerHTML = `${tr.openedDoorsPrefix} <span id="openedCounter" class="font-bold text-emerald-600 dark:text-emerald-400">${openedDays.size}</span> / 24`;
+
+            updateHeaderDate();
+            renderCategoryFilters();
+            updateProgressUI();
+            renderCalendar();
+
+            // Ha épp nyitva van a modális ablak, frissítsük annak tartalmát is az új nyelvre
+            if (currentModalDay !== null && !tipModal.classList.contains('hidden')) {
+                openTipModal(currentModalDay);
+            }
+        }
+
+        function renderCategoryFilters() {
+            const tr = t();
+            const filterKeys = ['all', 'programming', 'database', 'analytics', 'devops'];
+            categoryFilterBar.innerHTML = '';
+
+            filterKeys.forEach(key => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = currentFilter === key;
+                btn.className = isActive
+                    ? 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-amber-500 text-slate-950 shadow-sm transition'
+                    : 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700/80 hover:border-amber-400 transition';
+                btn.textContent = tr.categories[key];
+                btn.addEventListener('click', () => {
+                    currentFilter = key;
+                    renderCategoryFilters();
+                    renderCalendar();
+                });
+                categoryFilterBar.appendChild(btn);
+            });
+        }
+
+        function updateProgressUI() {
+            const tr = t();
+            const count = openedDays.size;
+            const percent = Math.round((count / 24) * 100);
+            const liveCounter = document.getElementById('openedCounter');
+            if (liveCounter) liveCounter.textContent = count;
+            progressBar.style.width = `${percent}%`;
+            progressPercent.textContent = `${percent}%`;
+
+            if (count === 24) {
+                statusMessage.textContent = tr.statusAllOpened;
+            } else if (devMode) {
+                statusMessage.textContent = tr.statusDevMode;
+            } else if (currentMaxDay > 0) {
+                statusMessage.textContent = tr.statusUnlockedUntil(currentMaxDay);
+            } else {
+                statusMessage.textContent = tr.statusBeforeDec;
+            }
+        }
+
+        function renderCalendar() {
+            const tr = t();
+            calendarGrid.innerHTML = '';
+
+            // Szigorú 1-től 24-ig számsorrend!
+            const sortedTips = [...adventTips].sort((a, b) => a.day - b.day);
+
+            sortedTips.forEach((tip) => {
+                // Kategória szűrés ellenőrzése
+                if (currentFilter !== 'all' && tip.filterKey !== currentFilter) {
+                    return;
+                }
+
+                const dayNumber = tip.day;
+                const localized = tip.locales[currentLang] || tip.locales.hu;
+                const unlocked = isDayUnlocked(dayNumber);
+                const isOpened = openedDays.has(dayNumber);
+                const isToday = !devMode && dayNumber === currentMaxDay;
+                const isChristmasEve = dayNumber === 24;
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.dataset.day = dayNumber;
+
+                let baseClasses = "door-card group text-left rounded-2xl p-4 sm:p-5 border flex flex-col justify-between min-h-[150px] sm:min-h-[170px] focus:outline-none focus:ring-2 focus:ring-amber-400 ";
+
+                if (!unlocked) {
+                    if (isChristmasEve) {
+                        baseClasses += "locked cursor-not-allowed bg-gradient-to-br from-amber-950/30 via-slate-900/60 to-red-950/30 dark:from-amber-950/40 dark:via-slate-900/70 dark:to-red-950/40 border-amber-500/40 opacity-85";
+                    } else {
+                        baseClasses += "locked cursor-not-allowed bg-slate-200/70 dark:bg-slate-900/50 border-slate-300/80 dark:border-slate-800 opacity-75";
+                    }
+                } else if (isOpened) {
+                    if (isChristmasEve) {
+                        baseClasses += "cursor-pointer bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/40 dark:to-slate-900 border-amber-400 dark:border-amber-500/70 shadow-lg hover:shadow-amber-500/20";
+                    } else {
+                        baseClasses += "cursor-pointer bg-white/95 dark:bg-slate-800/90 border-emerald-500/40 dark:border-emerald-500/40 shadow-md hover:shadow-xl";
+                    }
+                } else {
+                    if (isChristmasEve) {
+                        baseClasses += "cursor-pointer bg-gradient-to-br from-red-700 via-red-800 to-amber-900 text-white border-2 border-amber-400 shadow-lg shadow-amber-500/20 hover:shadow-amber-500/40";
+                    } else {
+                        baseClasses += "cursor-pointer bg-gradient-to-br from-slate-800 to-slate-900 dark:from-slate-800 dark:to-slate-950 text-white border-amber-500/30 hover:border-amber-400 shadow-lg hover:shadow-amber-500/20";
+                    }
+                }
+
+                if (isToday && !isOpened) {
+                    baseClasses += " today-glow";
+                }
+
+                card.className = baseClasses;
+
+                if (!unlocked) {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-2xl sm:text-3xl font-extrabold ${isChristmasEve ? 'text-amber-500/70 dark:text-amber-400/70' : 'text-slate-400 dark:text-slate-600'}">${dayNumber}</span>
+                            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full ${isChristmasEve ? 'bg-amber-500/20 text-amber-500' : 'bg-slate-300/70 dark:bg-slate-800 text-slate-500 dark:text-slate-500'} text-sm">
+                                ${isChristmasEve ? '⭐' : '🔒'}
+                            </span>
+                        </div>
+                        <div class="mt-4">
+                            <span class="block text-xs font-semibold ${isChristmasEve ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-500'}">
+                                ${isChristmasEve ? tr.cardXmasEve : tr.cardDecShort(dayNumber)}
+                            </span>
+                            <span class="block text-[11px] text-slate-400 dark:text-slate-600 mt-0.5">
+                                ${tr.cardLocked}
+                            </span>
+                        </div>
+                    `;
+                } else if (isOpened) {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between w-full">
+                            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl ${isChristmasEve ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-400' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'} font-extrabold text-lg border">
+                                ${dayNumber}
+                            </span>
+                            <span class="text-lg">${tip.icon}</span>
+                        </div>
+                        <div class="mt-3">
+                            <span class="inline-block text-[10px] font-bold uppercase tracking-wider ${isChristmasEve ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'} mb-1">
+                                ${localized.category}
+                            </span>
+                            <h3 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition">
+                                ${localized.title}
+                            </h3>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-2xl sm:text-3xl font-extrabold ${isChristmasEve ? 'text-amber-300' : 'text-amber-400'}">
+                                ${dayNumber}
+                            </span>
+                            ${isToday 
+                                ? `<span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500 text-slate-950 animate-pulse">${tr.cardTodayBadge}</span>` 
+                                : `<span class="text-lg opacity-90 group-hover:scale-110 transition-transform">${isChristmasEve ? '⭐' : '🎁'}</span>`
+                            }
+                        </div>
+                        <div class="mt-4">
+                            <span class="block text-xs font-semibold text-slate-200 group-hover:text-amber-300 transition">
+                                ${isChristmasEve ? tr.cardXmasEve : tr.cardClickToOpen}
+                            </span>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">
+                                ${localized.category}
+                            </span>
+                        </div>
+                    `;
+                }
+
+                card.addEventListener('click', () => handleDoorClick(dayNumber));
+                calendarGrid.appendChild(card);
+            });
+        }
+
+        function handleDoorClick(dayNumber) {
+            const tr = t();
+            if (!isDayUnlocked(dayNumber)) {
+                showToast(tr.toastLocked(dayNumber), 'warning');
+                return;
+            }
+
+            const wasNew = !openedDays.has(dayNumber);
+            if (wasNew) {
+                openedDays.add(dayNumber);
+                saveOpenedDays();
+                renderCalendar();
+            }
+
+            openTipModal(dayNumber);
+        }
+
+        // =========================================================================
+        // 5. MODÁLIS ABLAK KEZELÉSE ÉS VÁGÓLAP FUNKCIÓK
+        // =========================================================================
+        const tipModal = document.getElementById('tipModal');
+        const modalDayBadge = document.getElementById('modalDayBadge');
+        const modalCategory = document.getElementById('modalCategory');
+        const modalDateSub = document.getElementById('modalDateSub');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalExplanation = document.getElementById('modalExplanation');
+        const modalTakeaway = document.getElementById('modalTakeaway');
+        const modalCodeLang = document.getElementById('modalCodeLang');
+        const modalCode = document.getElementById('modalCode');
+        const prevDayBtn = document.getElementById('prevDayBtn');
+        const nextDayBtn = document.getElementById('nextDayBtn');
+        const copyCodeBtn = document.getElementById('copyCodeBtn');
+        const copyCodeText = document.getElementById('copyCodeText');
+        const shareTipBtn = document.getElementById('shareTipBtn');
+
+        function openTipModal(dayNumber) {
+            const tip = adventTips.find(t => t.day === dayNumber);
+            if (!tip) return;
+
+            const tr = t();
+            const localized = tip.locales[currentLang] || tip.locales.hu;
+
+            currentModalDay = dayNumber;
+
+            modalDayBadge.textContent = tip.day;
+            modalCategory.textContent = `${tip.icon} ${localized.category}`;
+            modalDateSub.textContent = tr.modalDateSub(tip.day);
+            modalTitle.textContent = localized.title;
+
+            modalExplanation.innerHTML = localized.explanation
+                .map(p => `<p>${p}</p>`)
+                .join('');
+
+            modalTakeaway.textContent = localized.takeaway;
+            modalCodeLang.textContent = tip.lang;
+            modalCode.textContent = tip.code;
+
+            copyCodeText.textContent = tr.copyCode;
+
+            prevDayBtn.disabled = dayNumber <= 1 || !isDayUnlocked(dayNumber - 1);
+            nextDayBtn.disabled = dayNumber >= 24 || !isDayUnlocked(dayNumber + 1);
+
+            tipModal.classList.remove('hidden');
+            tipModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTipModal() {
+            tipModal.classList.add('hidden');
+            tipModal.classList.remove('flex');
+            document.body.style.overflow = '';
+            currentModalDay = null;
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const tr = t();
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast(tr.toastCopyFailed, 'warning');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        copyCodeBtn.addEventListener('click', () => {
+            if (!currentModalDay) return;
+            const tr = t();
+            const tip = adventTips.find(t => t.day === currentModalDay);
+            copyTextToClipboard(tip.code, tr.toastCodeCopied);
+            copyCodeText.textContent = tr.copiedCode;
+            setTimeout(() => {
+                copyCodeText.textContent = t().copyCode;
+            }, 2000);
+        });
+
+        shareTipBtn.addEventListener('click', () => {
+            if (!currentModalDay) return;
+            const tr = t();
+            const tip = adventTips.find(t => t.day === currentModalDay);
+            const localized = tip.locales[currentLang] || tip.locales.hu;
+            const sharePayload = {
+                day: tip.day,
+                category: localized.category,
+                title: localized.title,
+                explanation: localized.explanation,
+                lang: tip.lang,
+                code: tip.code
+            };
+            copyTextToClipboard(tr.shareTemplate(sharePayload), tr.toastShareCopied);
+        });
+
+        prevDayBtn.addEventListener('click', () => {
+            if (currentModalDay > 1 && isDayUnlocked(currentModalDay - 1)) {
+                handleDoorClick(currentModalDay - 1);
+            }
+        });
+
+        nextDayBtn.addEventListener('click', () => {
+            if (currentModalDay < 24 && isDayUnlocked(currentModalDay + 1)) {
+                handleDoorClick(currentModalDay + 1);
+            }
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeTipModal);
+        tipModal.addEventListener('click', (e) => {
+            if (e.target === tipModal) closeTipModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!tipModal.classList.contains('hidden')) closeTipModal();
+                if (!confirmResetModal.classList.contains('hidden')) closeResetModal();
+            } else if (!tipModal.classList.contains('hidden')) {
+                if (e.key === 'ArrowLeft' && !prevDayBtn.disabled) prevDayBtn.click();
+                if (e.key === 'ArrowRight' && !nextDayBtn.disabled) nextDayBtn.click();
+            }
+        });
+
+        // =========================================================================
+        // 6. TOAST ÉRTESÍTÉSEK ÉS VEZÉRLŐGOMBOK
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colors = type === 'success' 
+                ? 'bg-emerald-900/95 text-emerald-100 border-emerald-500/50'
+                : type === 'warning'
+                ? 'bg-amber-950/95 text-amber-100 border-amber-500/50'
+                : 'bg-slate-900/95 text-slate-100 border-slate-700';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Nyelvválasztó eseménykezelők
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedLang = btn.dataset.lang;
+                if (selectedLang && uiTranslations[selectedLang] && selectedLang !== currentLang) {
+                    currentLang = selectedLang;
+                    localStorage.setItem(LANG_KEY, currentLang);
+                    updateStaticTexts();
+                }
+            });
+        });
+
+        // Fejlesztői mód kapcsoló
+        devModeToggle.addEventListener('change', (e) => {
+            const tr = t();
+            devMode = e.target.checked;
+            localStorage.setItem(DEV_KEY, devMode);
+            renderCalendar();
+            updateProgressUI();
+            if (devMode) {
+                showToast(tr.toastDevOn, 'success');
+            } else {
+                showToast(tr.toastDevOff, 'info');
+            }
+        });
+
+        // Téma váltás (Dark / Light)
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        function applyTheme(theme) {
+            const tr = t();
+            if (theme === 'light') {
+                document.documentElement.classList.remove('dark');
+                themeIcon.textContent = '🌙';
+                themeLabel.textContent = tr.themeDark;
+            } else {
+                document.documentElement.classList.add('dark');
+                themeIcon.textContent = '☀️';
+                themeLabel.textContent = tr.themeLight;
+            }
+            localStorage.setItem(THEME_KEY, theme);
+        }
+
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+        applyTheme(savedTheme);
+
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            applyTheme(isDark ? 'light' : 'dark');
+        });
+
+        // Állapot visszaállítása modális ablak
+        const confirmResetModal = document.getElementById('confirmResetModal');
+        function closeResetModal() {
+            confirmResetModal.classList.add('hidden');
+            confirmResetModal.classList.remove('flex');
+        }
+
+        document.getElementById('resetProgressBtn').addEventListener('click', () => {
+            confirmResetModal.classList.remove('hidden');
+            confirmResetModal.classList.add('flex');
+        });
+
+        document.getElementById('cancelResetBtn').addEventListener('click', closeResetModal);
+        document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            const tr = t();
+            openedDays.clear();
+            saveOpenedDays();
+            renderCalendar();
+            closeResetModal();
+            showToast(tr.toastResetDone, 'info');
+        });
+
+        // =========================================================================
+        // 7. HÓESÉS HÁTTÉRANIMÁCIÓ (CANVAS)
+        // =========================================================================
+        const canvas = document.getElementById('snowCanvas');
+        const ctx = canvas.getContext('2d');
+        const snowToggleBtn = document.getElementById('snowToggleBtn');
+        let snowflakes = [];
+        let animationFrameId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function createSnowflakes() {
+            const count = Math.min(Math.floor(window.innerWidth / 14), 110);
+            snowflakes = [];
+            for (let i = 0; i < count; i++) {
+                snowflakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 2.6 + 0.8,
+                    speedY: Math.random() * 0.9 + 0.35,
+                    speedX: (Math.random() - 0.5) * 0.4,
+                    opacity: Math.random() * 0.55 + 0.25
+                });
+            }
+        }
+
+        function renderSnow() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!snowEnabled) return;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.85)' : 'rgba(148, 163, 184, 0.75)';
+
+            snowflakes.forEach(flake => {
+                ctx.beginPath();
+                ctx.globalAlpha = flake.opacity;
+                ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                flake.y += flake.speedY;
+                flake.x += flake.speedX;
+
+                if (flake.y > canvas.height) {
+                    flake.y = -5;
+                    flake.x = Math.random() * canvas.width;
+                }
+                if (flake.x > canvas.width) flake.x = 0;
+                if (flake.x < 0) flake.x = canvas.width;
+            });
+
+            animationFrameId = requestAnimationFrame(renderSnow);
+        }
+
+        function updateSnowState() {
+            localStorage.setItem(SNOW_KEY, snowEnabled);
+            if (snowEnabled) {
+                snowToggleBtn.classList.remove('opacity-50');
+                if (!animationFrameId) renderSnow();
+            } else {
+                snowToggleBtn.classList.add('opacity-50');
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        snowToggleBtn.addEventListener('click', () => {
+            snowEnabled = !snowEnabled;
+            updateSnowState();
+        });
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            createSnowflakes();
+        });
+
+        // Alkalmazás inicializálása induláskor
+        window.onload = function () {
+            updateStaticTexts();
+            resizeCanvas();
+            createSnowflakes();
+            updateSnowState();
+        };
+    </script>
+</body>
+</html>

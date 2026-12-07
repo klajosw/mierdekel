@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Adventi Naptár – Programozói tippek</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --accent: #00c853;
+      --accent2: #ff5252;
+      --gold: #ffd54f;
+      --text: #e8eaf6;
+      --muted: #90a4ae;
+      --door-closed: #263238;
+      --door-open: #1b5e20;
+      --door-today: #004d40;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      background-image: 
+        radial-gradient(ellipse at top, #1a2a3a 0%, transparent 60%),
+        radial-gradient(circle at 20% 80%, rgba(0,200,83,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(255,82,82,0.06) 0%, transparent 40%);
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding-top: 10px;
+    }
+
+    h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-bottom: 8px;
+    }
+
+    .date-info {
+      font-family: 'Courier New', monospace;
+      font-size: 0.9rem;
+      color: var(--accent);
+      background: rgba(0,200,83,0.1);
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(0,200,83,0.3);
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 12px;
+      max-width: 900px;
+      margin: 0 auto 40px;
+    }
+
+    .door {
+      aspect-ratio: 1;
+      background: var(--door-closed);
+      border: 2px solid #37474f;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.25s ease;
+      overflow: hidden;
+      user-select: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .door::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.05) 50%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .door:hover:not(.locked):not(.opened) {
+      transform: translateY(-4px) scale(1.03);
+      border-color: var(--accent);
+      box-shadow: 0 8px 20px rgba(0,200,83,0.25);
+    }
+
+    .door.today {
+      background: var(--door-today);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent), 0 0 20px rgba(0,200,83,0.3);
+      animation: pulse 2s infinite;
+    }
+
+    .door.opened {
+      background: var(--door-open);
+      border-color: #2e7d32;
+      cursor: pointer;
+    }
+
+    .door.opened .number {
+      opacity: 0.4;
+    }
+
+    .door.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .door .number {
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-family: 'Courier New', monospace;
+      color: var(--text);
+    }
+
+    .door .label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 4px;
+      text-align: center;
+      padding: 0 4px;
+    }
+
+    .door.today .label {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .door.opened .label {
+      color: #a5d6a7;
+    }
+
+    .door .icon {
+      font-size: 1.4rem;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      opacity: 0.7;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 2px var(--accent), 0 0 15px rgba(0,200,83,0.25); }
+      50% { box-shadow: 0 0 0 3px var(--accent), 0 0 25px rgba(0,200,83,0.45); }
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid #37474f;
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 28px;
+      position: relative;
+      transform: scale(0.9) translateY(20px);
+      transition: transform 0.3s ease;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 16px;
+    }
+
+    .modal-day {
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: rgba(0,200,83,0.12);
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.6rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 4px;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: var(--accent2);
+    }
+
+    .modal h2 {
+      font-size: 1.35rem;
+      margin-bottom: 12px;
+      color: var(--gold);
+    }
+
+    .modal-content {
+      line-height: 1.65;
+      color: #cfd8dc;
+      font-size: 1.05rem;
+    }
+
+    .modal-content code {
+      background: #0d1117;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      color: #81c784;
+    }
+
+    .modal-footer {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #37474f;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-block;
+      background: rgba(255,82,82,0.15);
+      color: #ef9a9a;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 20px 0 10px;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 500px) {
+      .calendar {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .door .number {
+        font-size: 1.4rem;
+      }
+      .door .label {
+        font-size: 0.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎄 IT Adventi Naptár</h1>
+    <p class="subtitle">Napi programozási, adatbázis és optimalizálási tippek informatikusoknak</p>
+    <div class="date-info" id="todayInfo">Betöltés...</div>
+  </header>
+
+  <div class="calendar" id="calendar"></div>
+
+  <footer>
+    Készült informatikusoknak ❤️ · A megnyitott ablakok a böngésződben tárolódnak<br>
+    <small>Tipp: Ha átállítod a rendszerdátumot, a jövőbeli ablakok is kinyithatók (teszteléshez).</small>
+  </footer>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-day" id="modalDay">1. nap</span>
+        <button class="modal-close" id="closeModal" aria-label="Bezárás">×</button>
+      </div>
+      <h2 id="modalTitle">Cím</h2>
+      <div class="modal-content" id="modalContent"></div>
+      <div class="modal-footer">
+        <span class="tag" id="modalTag">Programozás</span>
+        <span>Kattints a háttérre a bezáráshoz</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== 24 IT TIPP ==========
+    const tips = [
+      {
+        title: "Indexek okosan",
+        tag: "Adatbázis",
+        content: "Ne indexelj minden oszlopot! Egy jól megválasztott <code>composite index</code> (pl. (user_id, created_at)) gyakran többet ér, mint 5 külön index. Figyeld az <code>EXPLAIN ANALYZE</code> kimenetét – ha a query nem használja az indexet, felesleges terhelés."
+      },
+      {
+        title: "N+1 query probléma",
+        tag: "Adatbázis / ORM",
+        content: "Ha loopban hívsz adatbázis-lekérdezést, az N+1. Használj <code>eager loading</code>-ot (pl. Laravel: <code>with()</code>, Django: <code>select_related/prefetch_related</code>, SQLAlchemy: <code>joinedload</code>). Egy query helyett száz – ez a leggyakoribb lassulás."
+      },
+      {
+        title: "Immutable adatok",
+        tag: "Programozás",
+        content: "Próbáld meg a state-et immutable-ként kezelni. Ahelyett, hogy módosítanád a tömböt/objektumot, hozz létre újat. Ez kiszámíthatóbbá teszi a kódot, könnyebb a debugging, és React/Redux világában kötelező gyakorlat."
+      },
+      {
+        title: "Early return pattern",
+        tag: "Tiszta kód",
+        content: "Kerüld a mély nestinget. Ellenőrizd a hibás eseteket először és térj vissza azonnal (<code>early return</code>). A „happy path” így a függvény végén marad, és a kód sokkal olvashatóbb lesz."
+      },
+      {
+        title: "Batch műveletek",
+        tag: "Optimalizálás",
+        content: "Egyesével beszúrni 10 000 sort = lassú. Használj <code>INSERT ... VALUES (...), (...), ...</code> vagy ORM batch insertet. Ugyanez érvényes API hívásokra is: gyűjtsd össze, és küldd egyszerre."
+      },
+      {
+        title: "Caching stratégia",
+        tag: "Teljesítmény",
+        content: "Cache-elj okosan: a legtöbb olvasott, legritkábban változó adatot. Használj TTL-t, és gondolj a cache invalidation-re. Redis + <code>Cache-Aside</code> pattern sok esetben tökéletes választás."
+      },
+      {
+        title: "SQL injection ellen",
+        tag: "Biztonság",
+        content: "Soha ne fűzz stringet SQL-be! Mindig prepared statementet vagy ORM-et használj. Még a „biztosan csak szám” inputnál is – a támadók kreatívak."
+      },
+      {
+        title: "Logolás szintekkel",
+        tag: "DevOps",
+        content: "Használj log szinteket (<code>DEBUG</code>, <code>INFO</code>, <code>WARN</code>, <code>ERROR</code>). Productionben ne logolj mindent DEBUG-ra – a log volume drága és zavaró. Strukturált logging (JSON) megkönnyíti a későbbi keresést."
+      },
+      {
+        title: "Idempotens API-k",
+        tag: "Backend",
+        content: "A <code>PUT</code> és <code>DELETE</code> műveletek legyenek idempotensek: többszöri futtatás ugyanarra az eredményre vezessen. Ez elengedhetetlen újrapróbálkozásoknál és distributed rendszerekben."
+      },
+      {
+        title: "Database connection pool",
+        tag: "Adatbázis",
+        content: "Ne nyiss új kapcsolatot minden requestnél. Használj connection pool-t (pl. PgBouncer, HikariCP). A túl sok nyitott kapcsolat gyorsan kimeríti az adatbázis erőforrásait."
+      },
+      {
+        title: "Code review checklist",
+        tag: "Csapatmunka",
+        content: "Code review-nál nézd: olvashatóság, edge case-ek, teszt lefedettség, biztonság, teljesítmény. A „működik nálam” nem elég. Kérdezz rá a „miért”-re, ne csak a „mi”-re."
+      },
+      {
+        title: "EXPLAIN ANALYZE barátod",
+        tag: "Adatbázis",
+        content: "Lassú query? Első lépés mindig az <code>EXPLAIN (ANALYZE, BUFFERS)</code>. Nézd a sequential scan-eket, a magas cost értékeket és a tényleges vs. becsült sorokat. Az index hiánya gyakran itt derül ki."
+      },
+      {
+        title: "Feature flag-ek",
+        tag: "DevOps / Release",
+        content: "Ne deployolj közvetlenül productionbe kockázatos funkciót. Használj feature flag-eket (LaunchDarkly, Unleash, vagy saját). Így fokozatosan tudod bekapcsolni, és azonnal ki is kapcsolhatod."
+      },
+      {
+        title: "Null vs. üres érték",
+        tag: "Adatmodellezés",
+        content: "Döntsd el előre: a <code>NULL</code> jelentése „nincs adat”, az üres string/0 pedig „van adat, de üres”. Ne keverd őket. Az adatbázisban a <code>NULL</code> másképp viselkedik a feltételekben (<code>IS NULL</code>)."
+      },
+      {
+        title: "Aszinkron vs. szinkron",
+        tag: "Architektúra",
+        content: "Ha egy művelet nem kell, hogy azonnal megtörténjen (email, report generálás, képátméretezés), tedd queue-ba. A felhasználó gyorsabb választ kap, a rendszer pedig skálázhatóbb lesz."
+      },
+      {
+        title: "Teszteld a határokat",
+        tag: "Tesztelés",
+        content: "Unit tesztnél ne csak a happy path-ot írd meg. Teszteld: üres input, túl nagy érték, null, speciális karakterek, konkurens hozzáférés. A bugok 80%-a a szélső esetekben bújik el."
+      },
+      {
+        title: "SELECT * kerülése",
+        tag: "Adatbázis",
+        content: "Soha ne használj <code>SELECT *</code> production kódban. Csak a szükséges oszlopokat kérd le. Kevesebb adat = kevesebb hálózat + memória + gyorsabb query. Plusz a séma változásakor nem törik el a kódod."
+      },
+      {
+        title: "Circuit breaker pattern",
+        tag: "Megbízhatóság",
+        content: "Ha egy külső szolgáltatás lassú vagy hibás, ne bombázd tovább. A Circuit Breaker (pl. Resilience4j, Polly) egy időre „kikapcsolja” a hívást, és fallback-et ad. Megvédi a saját rendszeredet a kaszkád hibáktól."
+      },
+      {
+        title: "Git commit üzenetek",
+        tag: "Verziókezelés",
+        content: "Írj értelmes commit üzeneteket: <code>fix: login timeout handling</code> jobb, mint a <code>javítás</code>. A Conventional Commits (<code>feat:</code>, <code>fix:</code>, <code>chore:</code>) megkönnyíti a changelog generálást és a code review-t."
+      },
+      {
+        title: "Pagination helyesen",
+        tag: "API / Adatbázis",
+        content: "Az <code>OFFSET</code> nagy értékeknél lassú. Inkább cursor-based (keyset) pagination-t használj: <code>WHERE id > last_id ORDER BY id LIMIT 20</code>. Skálázhatóbb és konzisztensebb."
+      },
+      {
+        title: "Dependency frissítés",
+        tag: "Biztonság",
+        content: "Rendszeresen futtasd a <code>npm audit</code> / <code>pip-audit</code> / <code>composer audit</code> parancsokat. A régi dependency-k a leggyakoribb biztonsági lyukak forrásai. Automatizáld Dependabot-tal vagy Renovate-tel."
+      },
+      {
+        title: "Memória leak detektálás",
+        tag: "Optimalizálás",
+        content: "Node.js-ben a <code>--inspect</code> + Chrome DevTools, Java-ban a heap dump, Pythonban a <code>tracemalloc</code> a barátaid. Ha a memória folyamatosan nő újraindítás nélkül, valahol reference-et tartasz feleslegesen."
+      },
+      {
+        title: "Observability hármas",
+        tag: "DevOps",
+        content: "A jó observability = Metrics + Logs + Traces. A Prometheus/Grafana a metrikákhoz, a strukturált log a hibakereséshez, az OpenTelemetry/Jaeger a distributed tracing-hez. Együtt látod a teljes képet."
+      },
+      {
+        title: "Karácsonyi ajándék: Keep it simple",
+        tag: "Filozófia",
+        content: "A legjobb kód az, amit 6 hónap múlva is megértesz. Kerüld a túlzott absztrakciót és a „okos” megoldásokat. A simple, unalmas, jól tesztelt kód nyer hosszú távon. Boldog karácsonyt, és tiszta commit-okat! 🎄"
+      }
+    ];
+
+    // ========== LOGIKA ==========
+    const calendar = document.getElementById('calendar');
+    const modal = document.getElementById('modal');
+    const modalDay = document.getElementById('modalDay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
+    const modalTag = document.getElementById('modalTag');
+    const todayInfo = document.getElementById('todayInfo');
+
+    // Aktuális dátum (helyi idő)
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth(); // 0-11
+    const currentDay = now.getDate();
+
+    // Advent időszak: december 1-24
+    // Ha nem december van, akkor demo módban mindent nyithatóvá teszünk, vagy csak az 1-et
+    const isDecember = currentMonth === 11; // december = 11
+    const maxOpenDay = isDecember ? Math.min(currentDay, 24) : 24; // demo: ha nem dec, minden nyitható
+
+    todayInfo.textContent = isDecember
+      ? `Ma: ${currentYear}. december ${currentDay}. · Nyitható: 1–${maxOpenDay}. nap`
+      : `Demo mód (nem december) · Minden ablak nyitható teszteléshez`;
+
+    // Megnyitott ablakok localStorage-ból
+    const storageKey = `it-advent-opened-${currentYear}`;
+    let opened = JSON.parse(localStorage.getItem(storageKey) || '[]');
+
+    function saveOpened() {
+      localStorage.setItem(storageKey, JSON.stringify(opened));
+    }
+
+    // Naptár generálása
+    for (let day = 1; day <= 24; day++) {
+      const door = document.createElement('div');
+      door.className = 'door';
+      door.dataset.day = day;
+
+      const isOpenable = day <= maxOpenDay;
+      const isOpened = opened.includes(day);
+      const isToday = isDecember && day === currentDay;
+
+      if (!isOpenable) {
+        door.classList.add('locked');
+      }
+      if (isOpened) {
+        door.classList.add('opened');
+      }
+      if (isToday) {
+        door.classList.add('today');
+      }
+
+      let label = '';
+      if (!isOpenable) {
+        label = 'Még zárva';
+      } else if (isToday && !isOpened) {
+        label = 'Nyisd ki! MA';
+      } else if (isOpened) {
+        label = 'Megnyitva';
+      } else {
+        label = 'Nyisd ki!';
+      }
+
+      door.innerHTML = `
+        <span class="number">${day}</span>
+        <span class="label">${label}</span>
+        ${isOpened ? '<span class="icon">🎁</span>' : (isToday ? '<span class="icon">✨</span>' : '')}
+      `;
+
+      door.addEventListener('click', () => {
+        if (!isOpenable) {
+          alert('Ez az ablak még zárva van! Várj a megfelelő napig. 🎄');
+          return;
+        }
+        openDoor(day);
+      });
+
+      calendar.appendChild(door);
+    }
+
+    function openDoor(day) {
+      const tip = tips[day - 1];
+      modalDay.textContent = `${day}. nap`;
+      modalTitle.textContent = tip.title;
+      modalContent.innerHTML = tip.content;
+      modalTag.textContent = tip.tag;
+
+      if (!opened.includes(day)) {
+        opened.push(day);
+        saveOpened();
+        // Frissítjük a door kinézetét
+        const doorEl = document.querySelector(`.door[data-day="${day}"]`);
+        doorEl.classList.add('opened');
+        doorEl.querySelector('.label').textContent = 'Megnyitva';
+        if (!doorEl.querySelector('.icon')) {
+          const icon = document.createElement('span');
+          icon.className = 'icon';
+          icon.textContent = '🎁';
+          doorEl.appendChild(icon);
+        }
+      }
+
+      modal.classList.add('active');
+    }
+
+    // Modal bezárás
+    document.getElementById('closeModal').addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('active');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        modal.classList.remove('active');
+      }
+    });
+  </script>
+</body>
+</html>

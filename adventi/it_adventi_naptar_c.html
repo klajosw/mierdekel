@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d3a" id="temaMeta">
+<meta name="description" content="IT adventi naptár informatikusoknak: minden decemberi napon egy programozási, adatbázis-kezelési, elemzési vagy optimalizálási tipp." id="leiras">
+<title>IT Adventi Naptár – Tippek informatikusoknak</title>
+<script>
+/* A téma beállítása a megjelenítés előtt, hogy ne villanjon fel rossz színséma. */
+(function () {
+  var t = 'dark';
+  try {
+    t = window.localStorage.getItem('itAdventTema');
+    if (t !== 'light' && t !== 'dark') {
+      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    }
+  } catch (e) { t = 'dark'; }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1d3a; --grad:#1d4f9a;
+  --text:#eaf1ff; --muted:#9fb3d6;
+  --panel:#102a54; --panel-border:rgba(245,200,106,.4);
+  --gold:#f5c86a; --gold-fill:#f5c86a; --on-gold:#3b2a00;
+  --h1-shadow:0 2px 14px rgba(245,200,106,.35);
+  --card:rgba(255,255,255,.06); --card-border:rgba(255,255,255,.12);
+  --btn:rgba(255,255,255,.08); --btn-border:rgba(255,255,255,.2); --btn-hover:rgba(255,255,255,.16);
+  --track:rgba(255,255,255,.12);
+  --door-a:#2159b0; --door-b:#123368; --door-text:#fff; --door-border:rgba(255,255,255,.16);
+  --ribbon:rgba(245,200,106,.22);
+  --open-a:#28406e; --open-b:#192c50; --open-text:#fff; --open-label:#f5c86a; --open-border:rgba(245,200,106,.45);
+  --lock-a:#17386f; --lock-b:#0f2a56; --lock-text:#9fb3d6; --lock-border:rgba(255,255,255,.1);
+  --sz-a:#b3262c; --sz-b:#6a1218; --sz-open-a:#7d1c22; --sz-open-b:#47090e; --sz-lock-a:#4f1b2b; --sz-lock-b:#34111e;
+  --quote:#cfe0ff; --kod-tag:#7fd0ff; --focus:#7fd0ff;
+  --icode-bg:rgba(255,255,255,.1); --icode-text:#a9e0ff;
+  --overlay:rgba(4,10,24,.82);
+  --shadow:rgba(0,0,0,.3); --modal-shadow:rgba(0,0,0,.6);
+  --code-border:rgba(255,255,255,.14);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef5ff; --grad:#c3dcfb;
+  --text:#10264a; --muted:#4a6188;
+  --panel:#ffffff; --panel-border:rgba(143,90,0,.45);
+  --gold:#8f5a00; --gold-fill:#f5c86a; --on-gold:#3b2a00;
+  --h1-shadow:0 1px 0 rgba(255,255,255,.7);
+  --card:rgba(255,255,255,.75); --card-border:rgba(16,38,74,.15);
+  --btn:rgba(16,38,74,.06); --btn-border:rgba(16,38,74,.28); --btn-hover:rgba(16,38,74,.13);
+  --track:rgba(16,38,74,.13);
+  --door-a:#3f80dc; --door-b:#2559ad; --door-text:#fff; --door-border:rgba(16,38,74,.2);
+  --ribbon:rgba(255,255,255,.28);
+  --open-a:#ffffff; --open-b:#dce9fb; --open-text:#10264a; --open-label:#8f5a00; --open-border:rgba(143,90,0,.5);
+  --lock-a:#c4d6ef; --lock-b:#aec6e6; --lock-text:#38507c; --lock-border:rgba(16,38,74,.15);
+  --sz-a:#c93a40; --sz-b:#8f1b22; --sz-open-a:#fbe1e1; --sz-open-b:#f1c4c6; --sz-lock-a:#ecc3c5; --sz-lock-b:#dba3a6;
+  --quote:#2b4678; --kod-tag:#1d6aa8; --focus:#0b5cc7;
+  --icode-bg:#e4edfb; --icode-text:#0b4a8a;
+  --overlay:rgba(16,38,74,.55);
+  --shadow:rgba(16,38,74,.25); --modal-shadow:rgba(16,38,74,.35);
+  --code-border:rgba(16,38,74,.25);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100vh;
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(circle at 50% -10%,var(--grad) 0%,var(--bg) 62%) fixed;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#hó{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.oldal{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:28px 16px 40px}
+
+header{text-align:center;margin-bottom:18px}
+header h1{
+  margin:0;
+  font-size:clamp(1.5rem,5vw,2.6rem);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--gold);
+  text-shadow:var(--h1-shadow);
+}
+header p{margin:6px 0 0;color:var(--muted);letter-spacing:.2em;font-size:.8rem;text-transform:uppercase}
+header .kod{font-family:ui-monospace,Consolas,monospace;color:var(--kod-tag);letter-spacing:.05em;text-transform:none;margin-top:10px;font-size:.9rem}
+
+.vezerlo{
+  display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between;
+  margin:18px auto 22px;padding:12px 14px;border-radius:12px;
+  background:var(--card);border:1px solid var(--card-border);
+}
+.haladas{flex:1 1 200px;min-width:170px}
+.haladas span{font-size:.85rem;color:var(--muted)}
+.sav{height:8px;border-radius:99px;background:var(--track);margin-top:6px;overflow:hidden}
+.sav i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5c86a,#ff8e5a);transition:width .4s}
+.gombok{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.gomb{
+  font:inherit;font-size:.85rem;color:var(--text);cursor:pointer;
+  background:var(--btn);border:1px solid var(--btn-border);
+  border-radius:99px;padding:7px 14px;transition:background .2s;
+}
+.gomb:hover{background:var(--btn-hover)}
+.gomb:disabled{opacity:.35;cursor:default}
+.nyelv{display:inline-flex;border:1px solid var(--btn-border);border-radius:99px;overflow:hidden}
+.nyelv .gomb{border:0;border-radius:0;padding:7px 12px;font-weight:600;letter-spacing:.04em}
+.nyelv .gomb+.gomb{border-left:1px solid var(--btn-border)}
+.nyelv .gomb[aria-pressed="true"]{background:var(--gold-fill);color:var(--on-gold)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.racs{
+  list-style:none;margin:0;padding:0;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:14px;
+}
+@media (max-width:820px){.racs{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:520px){.racs{grid-template-columns:repeat(3,1fr);gap:10px}}
+
+.ajto{
+  position:relative;isolation:isolate;overflow:hidden;
+  width:100%;aspect-ratio:1/1.05;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font:inherit;color:var(--door-text);cursor:pointer;
+  border-radius:14px;border:2px solid var(--door-border);
+  background:linear-gradient(145deg,var(--door-a),var(--door-b));
+  box-shadow:0 6px 16px var(--shadow);
+  transition:transform .2s,box-shadow .2s,border-color .2s;
+}
+.ajto::before,.ajto::after{content:"";position:absolute;z-index:-1;background:var(--ribbon)}
+.ajto::before{left:50%;top:0;bottom:0;width:12px;transform:translateX(-50%)}
+.ajto::after{top:50%;left:0;right:0;height:12px;transform:translateY(-50%)}
+.ajto .datum{font-size:.68rem;opacity:.8;text-transform:uppercase;letter-spacing:.08em}
+.ajto .szam{font-size:clamp(1.6rem,4.4vw,2.5rem);font-weight:800;line-height:1.05;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.ajto .cimke{font-size:.72rem;margin-top:4px;padding:0 6px;text-align:center;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.ajto .jelveny{
+  display:none;position:absolute;top:6px;right:6px;
+  background:var(--gold-fill);color:var(--on-gold);font-size:.62rem;font-weight:800;
+  padding:2px 7px;border-radius:99px;letter-spacing:.05em;text-shadow:none;
+}
+.ajto.available:hover{transform:translateY(-4px) scale(1.03);border-color:var(--gold-fill);box-shadow:0 10px 22px var(--shadow)}
+.ajto.today{border-color:var(--gold-fill);animation:pulzus 2.2s infinite}
+.ajto.today .jelveny{display:block}
+.ajto.opened{background:linear-gradient(145deg,var(--open-a),var(--open-b));color:var(--open-text);border-color:var(--open-border)}
+.ajto.opened::before,.ajto.opened::after{display:none}
+.ajto.opened .cimke{color:var(--open-label);font-weight:600;opacity:1}
+.ajto.opened .szam,.ajto.opened .cimke{text-shadow:none}
+.ajto.locked{background:linear-gradient(145deg,var(--lock-a),var(--lock-b));color:var(--lock-text);border-color:var(--lock-border);cursor:not-allowed;box-shadow:none}
+.ajto.locked .szam,.ajto.locked .cimke{text-shadow:none}
+.ajto.szenteste{background:linear-gradient(145deg,var(--sz-a),var(--sz-b));color:#fff}
+.ajto.szenteste.opened{background:linear-gradient(145deg,var(--sz-open-a),var(--sz-open-b));color:var(--open-text)}
+.ajto.szenteste.locked{background:linear-gradient(145deg,var(--sz-lock-a),var(--sz-lock-b));color:var(--lock-text)}
+.ajto.nyilik{animation:nyilik .3s ease-in forwards}
+.ajto.razas{animation:razas .35s}
+
+@keyframes pulzus{
+  0%{box-shadow:0 0 0 0 rgba(245,200,106,.7),0 6px 16px var(--shadow)}
+  70%{box-shadow:0 0 0 14px rgba(245,200,106,0),0 6px 16px var(--shadow)}
+  100%{box-shadow:0 0 0 0 rgba(245,200,106,0),0 6px 16px var(--shadow)}
+}
+@keyframes nyilik{to{transform:perspective(500px) rotateY(80deg);opacity:.2}}
+@keyframes razas{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes bejon{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+.idezet{text-align:center;margin:28px 0 6px;font-style:italic;color:var(--quote)}
+.ido{text-align:center;color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.ido b{color:var(--gold)}
+
+.takaro{
+  display:none;position:fixed;inset:0;z-index:50;
+  align-items:center;justify-content:center;padding:16px;
+  background:var(--overlay);
+}
+.takaro.latszik{display:flex}
+.ablak{
+  position:relative;width:100%;max-width:680px;max-height:92vh;overflow:auto;
+  background:var(--panel);color:var(--text);border:1px solid var(--panel-border);border-radius:16px;
+  padding:24px 22px 18px;box-shadow:0 20px 60px var(--modal-shadow);
+  animation:bejon .25s ease-out;
+}
+.ablak:focus{outline:none}
+.bezar{
+  position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;
+  font-size:1.4rem;line-height:1;color:var(--text);cursor:pointer;
+  background:var(--btn);border:1px solid var(--btn-border);
+}
+.bezar:hover{background:var(--btn-hover)}
+.fejlec{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-right:40px}
+.cimkeke{
+  font-size:.78rem;font-weight:700;padding:3px 11px;border-radius:99px;
+  color:#0b1d3a;background:#5aa9ff;
+}
+.nap-datum{font-size:.82rem;color:var(--muted)}
+.ablak h2{margin:12px 0 10px;font-size:clamp(1.25rem,3.6vw,1.6rem);line-height:1.25;color:var(--gold)}
+.ablak p{margin:0 0 10px;line-height:1.6}
+.ablak p code{
+  font-family:ui-monospace,Consolas,monospace;font-size:.88em;
+  background:var(--icode-bg);padding:1px 6px;border-radius:5px;color:var(--icode-text);
+}
+.kodkeret{margin:14px 0 4px;border-radius:10px;overflow:hidden;border:1px solid var(--code-border)}
+.kodsav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:6px 10px;background:#0c1d3d;font-size:.75rem;color:#9fb3d6;text-transform:uppercase;letter-spacing:.06em;
+}
+.masol{
+  font:inherit;font-size:.78rem;text-transform:none;letter-spacing:0;color:#eaf1ff;cursor:pointer;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 10px;
+}
+.masol:hover{background:rgba(255,255,255,.22)}
+.kodkeret pre{margin:0;padding:14px;background:#081327;overflow-x:auto}
+.kodkeret code{
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  font-size:.86rem;line-height:1.55;color:#d6e6ff;white-space:pre;
+}
+.lapozo{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+
+.ertesites{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+  z-index:60;max-width:90vw;padding:10px 18px;border-radius:10px;
+  background:#f5c86a;color:#2e2100;font-weight:600;font-size:.9rem;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+}
+.ertesites.latszik{opacity:1;transform:translateX(-50%)}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<canvas id="hó" aria-hidden="true"></canvas>
+
+<div class="oldal">
+  <header>
+    <h1 id="cim">IT Adventi Naptár</h1>
+    <p id="alcim">— Tippek és trükkök informatikusoknak —</p>
+    <p class="kod" id="tagSor">&lt;ajándék napi="24" /&gt;</p>
+  </header>
+
+  <div class="vezerlo">
+    <div class="haladas">
+      <span id="haladasSzoveg">Kinyitva: 0 / 24</span>
+      <div class="sav" aria-hidden="true"><i id="savBelso"></i></div>
+    </div>
+    <div class="gombok">
+      <div class="nyelv" role="group" id="nyelvCsoport" aria-label="Nyelv">
+        <button type="button" class="gomb" data-nyelv="hu" lang="hu" title="Magyar" aria-pressed="false">HU</button>
+        <button type="button" class="gomb" data-nyelv="de" lang="de" title="Deutsch" aria-pressed="false">DE</button>
+        <button type="button" class="gomb" data-nyelv="en" lang="en" title="English" aria-pressed="false">EN</button>
+      </div>
+      <button type="button" class="gomb" id="temaGomb">☀ Világos mód</button>
+      <button type="button" class="gomb" id="havazasGomb" aria-pressed="true">❄ Havazás: be</button>
+      <button type="button" class="gomb" id="visszaGomb">↺ Visszaállítás</button>
+    </div>
+  </div>
+
+  <noscript><p style="text-align:center">Az adventi naptár működéséhez engedélyezd a JavaScriptet a böngésződben.<br>Aktiviere JavaScript in deinem Browser, damit der Adventskalender funktioniert.<br>Please enable JavaScript to use the advent calendar.</p></noscript>
+
+  <ol class="racs" id="racs"></ol>
+
+  <p class="idezet" id="idezet">„Nyisd ki a mai ablakot, és tanulj valami újat!”</p>
+  <p class="ido" id="ido"></p>
+</div>
+
+<div class="takaro" id="takaro" aria-hidden="true">
+  <div class="ablak" id="ablak" role="dialog" aria-modal="true" aria-labelledby="tipCim" tabindex="-1">
+    <button type="button" class="bezar" id="bezar" aria-label="Bezárás">×</button>
+    <div class="fejlec">
+      <span class="cimkeke" id="tipKat"></span>
+      <span class="nap-datum" id="tipDatum"></span>
+    </div>
+    <h2 id="tipCim"></h2>
+    <div id="tipSzoveg"></div>
+    <div class="kodkeret" id="kodKeret">
+      <div class="kodsav"><span id="kodNyelv"></span><button type="button" class="masol" id="masol">Másolás</button></div>
+      <pre><code id="kod"></code></pre>
+    </div>
+    <div class="lapozo">
+      <button type="button" class="gomb" id="elozo"></button>
+      <button type="button" class="gomb" id="kovetkezo"></button>
+    </div>
+  </div>
+</div>
+
+<div class="ertesites" id="ertesites" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     Felület szövegei (hu / de / en)
+     ===================================================================== */
+  var HONAPOK = {
+    hu: ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'],
+    de: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
+    en: ['January','February','March','April','May','June','July','August','September','October','November','December']
+  };
+
+  var UI = {
+    hu: {
+      docTitle: 'IT Adventi Naptár – Tippek informatikusoknak',
+      metaDesc: 'IT adventi naptár informatikusoknak: minden decemberi napon egy programozási, adatbázis-kezelési, elemzési vagy optimalizálási tipp.',
+      cim: 'IT Adventi Naptár',
+      alcim: '— Tippek és trükkök informatikusoknak —',
+      tag: '<ajándék napi="24" />',
+      idezet: '„Nyisd ki a mai ablakot, és tanulj valami újat!”',
+      nyelvCsoport: 'Nyelv',
+      haladas: function (n) { return 'Kinyitva: ' + n + ' / 24'; },
+      havazas: function (be) { return '❄ Havazás: ' + (be ? 'be' : 'ki'); },
+      visszaallit: '↺ Visszaállítás',
+      temaSotetre: '🌙 Sötét mód',
+      temaVilagosra: '☀ Világos mód',
+      bezar: 'Bezárás',
+      masol: 'Másolás', masolva: 'Másolva!', masolHiba: 'A másolás nem sikerült.',
+      zarva: 'Még zárva', szenteste: 'SZENTESTE', nyisd: 'Nyisd ki!', kattints: 'Kattints!', ma: 'MA',
+      datumRovid: function (n) { return 'Dec ' + n; },
+      ajtoNev: function (n) { return n + '. ablak – '; },
+      allKinyitva: 'már kinyitva', allMa: 'ma nyitható', allNyithato: 'nyitható', allZarva: 'még zárva',
+      tipDatum: function (n) { return n + '. nap · december ' + n + '.'; },
+      elozo: function (n) { return '← ' + n + '. nap'; },
+      kovetkezo: function (n) { return n + '. nap →'; },
+      zarvaErtesites: function (n) { return 'Ez az ablak még zárva – nyitás: december ' + n + '.'; },
+      mikorNyilik: 'Az adventi naptár december 1-jén nyílik.',
+      megerosit: 'Biztosan visszaállítod a naptárat? A kinyitott ablakok újra becsukódnak.',
+      visszaKesz: 'A naptár visszaállítva.',
+      maElo: 'Ma:', tesztElo: 'Tesztdátum:',
+      datum: function (ev, ho, nap) { return ev + '. ' + HONAPOK.hu[ho - 1] + ' ' + nap + '.'; }
+    },
+    de: {
+      docTitle: 'IT-Adventskalender – Tipps für IT-Profis',
+      metaDesc: 'IT-Adventskalender für Informatiker: An jedem Dezembertag ein Tipp zu Programmierung, Datenbanken, Datenanalyse oder Optimierung.',
+      cim: 'IT-Adventskalender',
+      alcim: '— Tipps und Tricks für IT-Profis —',
+      tag: '<geschenk tage="24" />',
+      idezet: '„Öffne heute das Türchen und lerne etwas Neues!“',
+      nyelvCsoport: 'Sprache',
+      haladas: function (n) { return 'Geöffnet: ' + n + ' / 24'; },
+      havazas: function (be) { return '❄ Schnee: ' + (be ? 'an' : 'aus'); },
+      visszaallit: '↺ Zurücksetzen',
+      temaSotetre: '🌙 Dunkler Modus',
+      temaVilagosra: '☀ Heller Modus',
+      bezar: 'Schließen',
+      masol: 'Kopieren', masolva: 'Kopiert!', masolHiba: 'Kopieren fehlgeschlagen.',
+      zarva: 'Noch zu', szenteste: 'HEILIGABEND', nyisd: 'Öffnen!', kattints: 'Klick!', ma: 'HEUTE',
+      datumRovid: function (n) { return n + '. Dez'; },
+      ajtoNev: function (n) { return 'Türchen ' + n + ' – '; },
+      allKinyitva: 'bereits geöffnet', allMa: 'heute zu öffnen', allNyithato: 'kann geöffnet werden', allZarva: 'noch geschlossen',
+      tipDatum: function (n) { return 'Tag ' + n + ' · ' + n + '. Dezember'; },
+      elozo: function (n) { return '← Tag ' + n; },
+      kovetkezo: function (n) { return 'Tag ' + n + ' →'; },
+      zarvaErtesites: function (n) { return 'Dieses Türchen ist noch zu – es öffnet am ' + n + '. Dezember.'; },
+      mikorNyilik: 'Der Adventskalender öffnet am 1. Dezember.',
+      megerosit: 'Kalender wirklich zurücksetzen? Alle geöffneten Türchen werden wieder geschlossen.',
+      visszaKesz: 'Kalender zurückgesetzt.',
+      maElo: 'Heute:', tesztElo: 'Testdatum:',
+      datum: function (ev, ho, nap) { return nap + '. ' + HONAPOK.de[ho - 1] + ' ' + ev; }
+    },
+    en: {
+      docTitle: 'IT Advent Calendar – Tips for IT professionals',
+      metaDesc: 'An IT advent calendar for tech people: every day in December a tip on programming, databases, data analysis or optimization.',
+      cim: 'IT Advent Calendar',
+      alcim: '— Tips and tricks for IT professionals —',
+      tag: '<gift days="24" />',
+      idezet: '“Open today’s door and learn something new!”',
+      nyelvCsoport: 'Language',
+      haladas: function (n) { return 'Opened: ' + n + ' / 24'; },
+      havazas: function (be) { return '❄ Snow: ' + (be ? 'on' : 'off'); },
+      visszaallit: '↺ Reset',
+      temaSotetre: '🌙 Dark mode',
+      temaVilagosra: '☀ Light mode',
+      bezar: 'Close',
+      masol: 'Copy', masolva: 'Copied!', masolHiba: 'Copy failed.',
+      zarva: 'Still closed', szenteste: 'CHRISTMAS EVE', nyisd: 'Open!', kattints: 'Click!', ma: 'TODAY',
+      datumRovid: function (n) { return 'Dec ' + n; },
+      ajtoNev: function (n) { return 'Door ' + n + ' – '; },
+      allKinyitva: 'already opened', allMa: 'can be opened today', allNyithato: 'can be opened', allZarva: 'still closed',
+      tipDatum: function (n) { return 'Day ' + n + ' · December ' + n; },
+      elozo: function (n) { return '← Day ' + n; },
+      kovetkezo: function (n) { return 'Day ' + n + ' →'; },
+      zarvaErtesites: function (n) { return 'This door is still closed – it opens on December ' + n + '.'; },
+      mikorNyilik: 'The advent calendar opens on December 1.',
+      megerosit: 'Really reset the calendar? All opened doors will be closed again.',
+      visszaKesz: 'Calendar reset.',
+      maElo: 'Today:', tesztElo: 'Test date:',
+      datum: function (ev, ho, nap) { return HONAPOK.en[ho - 1] + ' ' + nap + ', ' + ev; }
+    }
+  };
+
+  var KAT = {
+    prog:  { nev: { hu: 'Programozás',   de: 'Programmierung', en: 'Programming'  }, ikon: '⌨️', szin: '#5aa9ff' },
+    db:    { nev: { hu: 'Adatbázis',     de: 'Datenbank',      en: 'Database'     }, ikon: '🗄️', szin: '#b78bff' },
+    elem:  { nev: { hu: 'Elemzés',       de: 'Analyse',        en: 'Analysis'     }, ikon: '📊', szin: '#4fd1a5' },
+    opt:   { nev: { hu: 'Optimalizálás', de: 'Optimierung',    en: 'Optimization' }, ikon: '⚡', szin: '#ffb454' },
+    szent: { nev: { hu: 'Szenteste',     de: 'Heiligabend',    en: 'Christmas Eve' }, ikon: '🎄', szin: '#ff7b7b' }
+  };
+
+  /* =====================================================================
+     A 24 tipp (a sorrend = a nap száma).
+     A kod mező lehet sima szöveg (minden nyelven ugyanaz) vagy
+     {hu, de, en} objektum; ha a de hiányzik, az en érvényes.
+     ===================================================================== */
+  var TIPPEK = [
+    { /* 1 */
+      kat: 'prog',
+      cim: { hu: "Beszédes nevek – a kód is dokumentáció", de: "Sprechende Namen – Code ist auch Dokumentation", en: "Meaningful names – code is documentation too" },
+      szoveg: {
+        hu: ["A változó- és függvénynevek a legolcsóbb dokumentáció. Egy hónap múlva te sem fogsz emlékezni, mit jelent a `d` vagy a `tmp2`.", "Ha a név elmondja a célt és a mértékegységet, a legtöbb komment feleslegessé válik."],
+        de: ["Variablen- und Funktionsnamen sind die günstigste Dokumentation. In einem Monat weißt auch du nicht mehr, was `d` oder `tmp2` bedeutet.", "Wenn der Name Zweck und Einheit verrät, werden die meisten Kommentare überflüssig."],
+        en: ["Variable and function names are the cheapest documentation there is. In a month even you won't remember what `d` or `tmp2` meant.", "If a name tells you the purpose and the unit, most comments become unnecessary."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `# Rossz
+d = (t - u).days
+
+# Jó
+napok_az_utolso_belepes_ota = (ma - utolso_belepes).days`,
+        de: `# Schlecht
+d = (t - u).days
+
+# Gut
+days_since_last_login = (today - last_login).days`,
+        en: `# Bad
+d = (t - u).days
+
+# Good
+days_since_last_login = (today - last_login).days`
+      }
+    },
+    { /* 2 */
+      kat: 'db',
+      cim: { hu: "SELECT * helyett csak a szükséges oszlopok", de: "SELECT * vermeiden – nur die benötigten Spalten", en: "Avoid SELECT * – pick only the columns you need" },
+      szoveg: {
+        hu: ["A `SELECT *` felesleges adatot mozgat a hálózaton és a memóriában, és akadályozza, hogy az adatbázis csak indexből (fedő indexből) válaszoljon.", "Ráadásul egy új oszlop felvétele váratlanul megváltoztathatja az alkalmazás viselkedését."],
+        de: ["`SELECT *` bewegt unnötig Daten über das Netzwerk und durch den Speicher und verhindert, dass die Datenbank allein aus dem Index antworten kann (Covering Index).", "Außerdem kann eine neu hinzugefügte Spalte das Verhalten der Anwendung unerwartet verändern."],
+        en: ["`SELECT *` moves unnecessary data over the network and through memory, and prevents the database from answering from an index alone (a covering index).", "On top of that, adding a column can unexpectedly change your application's behavior."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `-- Rossz
+SELECT * FROM ugyfel WHERE varos = 'Győr';
+
+-- Jó
+SELECT id, nev, email FROM ugyfel WHERE varos = 'Győr';`,
+        de: `-- Schlecht
+SELECT * FROM customer WHERE city = 'Hamburg';
+
+-- Gut
+SELECT id, name, email FROM customer WHERE city = 'Hamburg';`,
+        en: `-- Bad
+SELECT * FROM customer WHERE city = 'London';
+
+-- Good
+SELECT id, name, email FROM customer WHERE city = 'London';`
+      }
+    },
+    { /* 3 */
+      kat: 'opt',
+      cim: { hu: "Először mérj, aztán optimalizálj", de: "Erst messen, dann optimieren", en: "Measure first, then optimize" },
+      szoveg: {
+        hu: ["Az idő nagy részét általában a kód néhány százaléka viszi el. Profilozó nélkül könnyű rossz helyen gyorsítani.", "Pythonban a beépített `cProfile` már elég az első körhöz: megmutatja, melyik függvényben telik az idő."],
+        de: ["Den Großteil der Zeit verbrauchen meist wenige Prozent des Codes. Ohne Profiler optimiert man leicht an der falschen Stelle.", "In Python reicht für die erste Runde das eingebaute `cProfile`: Es zeigt, in welcher Funktion die Zeit verbraucht wird."],
+        en: ["Most of the time is usually spent in a few percent of the code. Without a profiler it is easy to optimize the wrong thing.", "In Python the built-in `cProfile` is enough for a first pass: it shows which function the time goes to."]
+      },
+      pl: 'Shell',
+      kod: `python -m cProfile -s cumtime program.py | head -20`
+    },
+    { /* 4 */
+      kat: 'prog',
+      cim: { hu: "Kis, egy dologról szóló commitok", de: "Kleine Commits, die nur eine Sache tun", en: "Small commits that do one thing" },
+      szoveg: {
+        hu: ["Egy commit – egy logikai változtatás. Így a hiba keresése (`git bisect`) és a visszavonás (`git revert`) is egyszerű marad.", "A `git add -p` segítségével a fájlon belül is kiválaszthatod, mi kerüljön a commitba."],
+        de: ["Ein Commit – eine logische Änderung. So bleiben Fehlersuche (`git bisect`) und Rücknahme (`git revert`) einfach.", "Mit `git add -p` kannst du auch innerhalb einer Datei auswählen, was in den Commit kommt."],
+        en: ["One commit, one logical change. That keeps bug hunting (`git bisect`) and rollbacks (`git revert`) simple.", "With `git add -p` you can choose what goes into the commit even within a single file."]
+      },
+      pl: 'Git',
+      kod: {
+        hu: `git add -p
+git commit -m "Számlázás: kerekítési hiba javítása"`,
+        de: `git add -p
+git commit -m "Abrechnung: Rundungsfehler behoben"`,
+        en: `git add -p
+git commit -m "Billing: fix rounding error"`
+      }
+    },
+    { /* 5 */
+      kat: 'db',
+      cim: { hu: "Összetett index: számít az oszlopok sorrendje", de: "Zusammengesetzter Index: Die Spaltenreihenfolge zählt", en: "Composite index: column order matters" },
+      szoveg: {
+        hu: ["Az `(ugyfel_id, datum)` index jó az `ugyfel_id`-ra szűrő, vagy `ugyfel_id` + dátum szerinti lekérdezéseknek, de a csak dátumra szűrőnek nem sokat segít.", "Általános szabály: elöl az egyenlőségre szűrt oszlop, mögötte a tartományra szűrt vagy rendezett. Minden index lassítja az írást, ezért ne vegyél fel vaktában."],
+        de: ["Ein Index auf `(customer_id, order_date)` hilft Abfragen, die nach `customer_id` filtern oder nach `customer_id` plus Datum, bringt aber bei reinen Datumsfiltern kaum etwas.", "Faustregel: vorn die Spalte mit Gleichheitsfilter, dahinter die mit Bereichsfilter oder Sortierung. Jeder Index bremst das Schreiben – lege also nicht blind welche an."],
+        en: ["An index on `(customer_id, order_date)` helps queries that filter on `customer_id`, or on `customer_id` plus date, but does little for filters on the date alone.", "Rule of thumb: the equality-filtered column first, then the range-filtered or sorted one. Every index slows down writes, so don't add them blindly."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `CREATE INDEX idx_rendeles_ugyfel_datum
+    ON rendeles (ugyfel_id, datum);`,
+        en: `CREATE INDEX idx_orders_customer_date
+    ON orders (customer_id, order_date);`
+      }
+    },
+    { /* 6 */
+      kat: 'elem',
+      cim: { hu: "Elemzés előtt: adatminőség-ellenőrzés", de: "Vor der Analyse: Datenqualität prüfen", en: "Before analysis: check your data quality" },
+      szoveg: {
+        hu: ["A modell és a diagram csak annyit ér, amennyit az adat. Nézd meg a hiányzó értékeket, a duplikátumokat és a szélsőértékeket, mielőtt bármit számolsz."],
+        de: ["Ein Modell oder Diagramm ist nur so gut wie die Daten. Prüfe fehlende Werte, Duplikate und Ausreißer, bevor du irgendetwas berechnest."],
+        en: ["A model or chart is only as good as its data. Check missing values, duplicates and outliers before you calculate anything."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `import pandas as pd
+
+df = pd.read_csv("adatok.csv")
+print(df.isna().sum())        # hiányzó értékek oszloponként
+print(df.duplicated().sum())  # duplikált sorok
+print(df.describe())          # minimum, maximum, átlag: gyanús értékek`,
+        de: `import pandas as pd
+
+df = pd.read_csv("data.csv")
+print(df.isna().sum())        # fehlende Werte pro Spalte
+print(df.duplicated().sum())  # doppelte Zeilen
+print(df.describe())          # Min, Max, Mittelwert: verdächtige Werte`,
+        en: `import pandas as pd
+
+df = pd.read_csv("data.csv")
+print(df.isna().sum())        # missing values per column
+print(df.duplicated().sum())  # duplicate rows
+print(df.describe())          # min, max, mean: suspicious values`
+      }
+    },
+    { /* 7 */
+      kat: 'opt',
+      cim: { hu: "Memoizálás: ne számold ki kétszer", de: "Memoization: nichts doppelt berechnen", en: "Memoization: don't compute it twice" },
+      szoveg: {
+        hu: ["Ha egy tiszta függvény (ugyanarra a bemenetre mindig ugyanazt adja) költséges, jegyezd meg az eredményeit.", "Pythonban egy sor az egész: `functools.lru_cache`."],
+        de: ["Ist eine reine Funktion (gleiche Eingabe, immer gleiche Ausgabe) teuer, merke dir ihre Ergebnisse.", "In Python genügt eine Zeile: `functools.lru_cache`."],
+        en: ["If a pure function (same input, always the same output) is expensive, remember its results.", "In Python it takes just one line: `functools.lru_cache`."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `from functools import lru_cache
+
+@lru_cache(maxsize=1024)
+def arfolyam(datum, penznem):
+    return lekerdez_arfolyamot(datum, penznem)   # drága hívás`,
+        de: `from functools import lru_cache
+
+@lru_cache(maxsize=1024)
+def exchange_rate(date, currency):
+    return fetch_exchange_rate(date, currency)   # teurer Aufruf`,
+        en: `from functools import lru_cache
+
+@lru_cache(maxsize=1024)
+def exchange_rate(date, currency):
+    return fetch_exchange_rate(date, currency)   # expensive call`
+      }
+    },
+    { /* 8 */
+      kat: 'prog',
+      cim: { hu: "Korai visszatérés a beágyazott if-ek helyett", de: "Frühe Rückgabe statt verschachtelter ifs", en: "Early return instead of nested ifs" },
+      szoveg: {
+        hu: ["A hibás vagy kivételes eseteket intézd el a függvény elején, és térj vissza. A fő ág így kevés behúzással, jól olvashatóan marad."],
+        de: ["Behandle fehlerhafte oder Sonderfälle am Anfang der Funktion und kehre sofort zurück. Der Hauptpfad bleibt so flach und gut lesbar."],
+        en: ["Handle the invalid or exceptional cases at the top of the function and return right away. The main path stays flat and readable."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `def kedvezmeny(ugyfel):
+    if ugyfel is None:
+        return 0
+    if not ugyfel.aktiv:
+        return 0
+    return 10 if ugyfel.torzsvasarlo else 5`,
+        en: `def discount(customer):
+    if customer is None:
+        return 0
+    if not customer.active:
+        return 0
+    return 10 if customer.loyal else 5`
+      }
+    },
+    { /* 9 */
+      kat: 'db',
+      cim: { hu: "EXPLAIN: kérdezd meg az adatbázist, mit csinál", de: "EXPLAIN: Frag die Datenbank, was sie tut", en: "EXPLAIN: ask the database what it is doing" },
+      szoveg: {
+        hu: ["Ne találgasd, miért lassú a lekérdezés: nézd meg a végrehajtási tervet. Keresd a teljes táblaolvasást, a rossz becsléseket és a drága rendezéseket.", "Figyelem: PostgreSQL-ben az `EXPLAIN ANALYZE` ténylegesen lefuttatja a lekérdezést. UPDATE vagy DELETE esetén tedd tranzakcióba, és zárd `ROLLBACK`-kel."],
+        de: ["Rate nicht, warum eine Abfrage langsam ist: Sieh dir den Ausführungsplan an. Achte auf vollständige Tabellenscans, falsche Schätzungen und teure Sortierungen.", "Achtung: In PostgreSQL führt `EXPLAIN ANALYZE` die Abfrage tatsächlich aus. Bei UPDATE oder DELETE in eine Transaktion packen und mit `ROLLBACK` beenden."],
+        en: ["Don't guess why a query is slow: look at its execution plan. Watch for full table scans, bad row estimates and expensive sorts.", "Careful: in PostgreSQL `EXPLAIN ANALYZE` actually runs the query. For UPDATE or DELETE, wrap it in a transaction and finish with `ROLLBACK`."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `EXPLAIN ANALYZE
+SELECT id, nev
+FROM ugyfel
+WHERE email = 'valaki@example.hu';`,
+        en: `EXPLAIN ANALYZE
+SELECT id, name
+FROM customer
+WHERE email = 'someone@example.com';`
+      }
+    },
+    { /* 10 */
+      kat: 'elem',
+      cim: { hu: "Az átlag félrevezet: nézd a mediánt és a p95-öt", de: "Der Durchschnitt täuscht: Median und p95 ansehen", en: "The average misleads: look at the median and p95" },
+      szoveg: {
+        hu: ["Néhány lassú kiugró érték elhúzza az átlagot, miközben a felhasználók többsége mást él meg. Válaszidőknél a medián, a 95. és a 99. percentilis a beszédes."],
+        de: ["Ein paar langsame Ausreißer ziehen den Durchschnitt nach oben, während die meisten Nutzer etwas anderes erleben. Bei Antwortzeiten sind Median sowie 95. und 99. Perzentil aussagekräftig."],
+        en: ["A few slow outliers drag the average up while most users experience something else. For response times, the median and the 95th and 99th percentiles tell the real story."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `print(df["valaszido_ms"].quantile([0.5, 0.95, 0.99]))`,
+        en: `print(df["response_ms"].quantile([0.5, 0.95, 0.99]))`
+      }
+    },
+    { /* 11 */
+      kat: 'opt',
+      cim: { hu: "N+1 lekérdezés: a rejtett lassító", de: "N+1-Abfragen: der versteckte Bremsklotz", en: "N+1 queries: the hidden slowdown" },
+      szoveg: {
+        hu: ["Ha egy ciklusban soronként külön lekérdezést indítasz (1 + N darab), a hálózati késleltetés összeadódik. Kérdezd le egyszerre `JOIN`-nal vagy `IN` listával."],
+        de: ["Startest du in einer Schleife pro Zeile eine eigene Abfrage (1 + N Stück), addieren sich die Netzwerklatenzen. Frage alles auf einmal ab, mit `JOIN` oder einer `IN`-Liste."],
+        en: ["If you fire a separate query per row inside a loop (1 + N queries), network latency adds up. Fetch everything at once with a `JOIN` or an `IN` list."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `-- Rossz: ciklusban, rendelésenként egy lekérdezés
+-- SELECT * FROM tetel WHERE rendeles_id = ?
+
+-- Jó: egyetlen lekérdezés
+SELECT r.id, t.termek, t.db
+FROM rendeles r
+JOIN tetel t ON t.rendeles_id = r.id
+WHERE r.datum >= '2026-12-01';`,
+        de: `-- Schlecht: in einer Schleife, eine Abfrage pro Bestellung
+-- SELECT * FROM item WHERE order_id = ?
+
+-- Gut: eine einzige Abfrage
+SELECT o.id, i.product, i.qty
+FROM orders o
+JOIN item i ON i.order_id = o.id
+WHERE o.order_date >= '2026-12-01';`,
+        en: `-- Bad: inside a loop, one query per order
+-- SELECT * FROM item WHERE order_id = ?
+
+-- Good: a single query
+SELECT o.id, i.product, i.qty
+FROM orders o
+JOIN item i ON i.order_id = o.id
+WHERE o.order_date >= '2026-12-01';`
+      }
+    },
+    { /* 12 */
+      kat: 'prog',
+      cim: { hu: "Ne nyeld el a kivételt", de: "Schlucke keine Exceptions", en: "Don't swallow exceptions" },
+      szoveg: {
+        hu: ["Az üres `except` blokk csendben elrejti a hibát, és hetekkel később okoz rejtélyes problémát. Kezeld a konkrét hibát, logold a környezetet, vagy engedd tovább."],
+        de: ["Ein leerer `except`-Block versteckt den Fehler stillschweigend und verursacht Wochen später rätselhafte Probleme. Behandle den konkreten Fehler, logge den Kontext oder reiche ihn weiter."],
+        en: ["An empty `except` block silently hides the error and causes mysterious problems weeks later. Handle the specific error, log the context, or let it propagate."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `# Rossz
+try:
+    feldolgoz(sor)
+except Exception:
+    pass
+
+# Jó
+try:
+    feldolgoz(sor)
+except ValueError as e:
+    logging.warning("Hibás sor (%s): %s", sor.id, e)`,
+        de: `# Schlecht
+try:
+    process(row)
+except Exception:
+    pass
+
+# Gut
+try:
+    process(row)
+except ValueError as e:
+    logging.warning("Fehlerhafte Zeile (%s): %s", row.id, e)`,
+        en: `# Bad
+try:
+    process(row)
+except Exception:
+    pass
+
+# Good
+try:
+    process(row)
+except ValueError as e:
+    logging.warning("Bad row (%s): %s", row.id, e)`
+      }
+    },
+    { /* 13 */
+      kat: 'db',
+      cim: { hu: "Tranzakció: minden vagy semmi", de: "Transaktion: alles oder nichts", en: "Transactions: all or nothing" },
+      szoveg: {
+        hu: ["Az összetartozó módosításokat tedd egy tranzakcióba, különben hiba esetén félig végrehajtott állapot marad (például a pénz leíródik, de nem érkezik meg)."],
+        de: ["Packe zusammengehörige Änderungen in eine Transaktion, sonst bleibt im Fehlerfall ein halb ausgeführter Zustand zurück (z. B. das Geld wird abgebucht, kommt aber nicht an)."],
+        en: ["Put related changes in one transaction, otherwise an error leaves a half-finished state behind (for example the money is debited but never arrives)."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `BEGIN;
+UPDATE szamla SET egyenleg = egyenleg - 10000 WHERE id = 1;
+UPDATE szamla SET egyenleg = egyenleg + 10000 WHERE id = 2;
+COMMIT;`,
+        en: `BEGIN;
+UPDATE account SET balance = balance - 100 WHERE id = 1;
+UPDATE account SET balance = balance + 100 WHERE id = 2;
+COMMIT;`
+      }
+    },
+    { /* 14 */
+      kat: 'elem',
+      cim: { hu: "SQL ablakfüggvények: futó összeg, előző sor", de: "SQL-Fensterfunktionen: laufende Summe, Vorgängerzeile", en: "SQL window functions: running total, previous row" },
+      szoveg: {
+        hu: ["Az ablakfüggvényekkel (`OVER`) összesítés közben is megmaradnak a részletes sorok. Tipikus használat: futó összeg, rangsor, az előző időszakhoz képesti változás (`LAG`)."],
+        de: ["Mit Fensterfunktionen (`OVER`) bleiben beim Aggregieren die Detailzeilen erhalten. Typische Einsätze: laufende Summe, Rangfolge, Veränderung zur Vorperiode (`LAG`)."],
+        en: ["With window functions (`OVER`) the detail rows survive aggregation. Typical uses: running totals, rankings, change versus the previous period (`LAG`)."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `SELECT datum, osszeg,
+       SUM(osszeg) OVER (ORDER BY datum)            AS futo_osszeg,
+       osszeg - LAG(osszeg) OVER (ORDER BY datum)   AS valtozas
+FROM napi_forgalom;`,
+        en: `SELECT sales_date, amount,
+       SUM(amount) OVER (ORDER BY sales_date)            AS running_total,
+       amount - LAG(amount) OVER (ORDER BY sales_date)   AS change
+FROM daily_sales;`
+      }
+    },
+    { /* 15 */
+      kat: 'opt',
+      cim: { hu: "Batch: tömeges beszúrás soronkénti helyett", de: "Batch: Masseneinfügen statt Zeile für Zeile", en: "Batch: bulk inserts instead of row by row" },
+      szoveg: {
+        hu: ["A soronkénti INSERT + COMMIT sokszorosan lassabb, mint egy tranzakcióban végzett tömeges művelet.", "Nagy mennyiségnél használd az adatbázis saját betöltőjét: PostgreSQL `COPY`, MySQL `LOAD DATA`, SQL Server `BULK INSERT`."],
+        de: ["Einzelne INSERTs mit je einem COMMIT sind um ein Vielfaches langsamer als eine Massenoperation in einer Transaktion.", "Bei großen Mengen nutze den eigenen Bulk-Loader der Datenbank: PostgreSQL `COPY`, MySQL `LOAD DATA`, SQL Server `BULK INSERT`."],
+        en: ["Row-by-row INSERT plus COMMIT is many times slower than a bulk operation inside one transaction.", "For large volumes use the database's own loader: PostgreSQL `COPY`, MySQL `LOAD DATA`, SQL Server `BULK INSERT`."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `with conn:   # egyetlen tranzakció
+    conn.executemany(
+        "INSERT INTO meres (szenzor, ertek) VALUES (?, ?)",
+        sorok,
+    )`,
+        de: `with conn:   # eine einzige Transaktion
+    conn.executemany(
+        "INSERT INTO measurement (sensor, value) VALUES (?, ?)",
+        rows,
+    )`,
+        en: `with conn:   # a single transaction
+    conn.executemany(
+        "INSERT INTO measurement (sensor, value) VALUES (?, ?)",
+        rows,
+    )`
+      }
+    },
+    { /* 16 */
+      kat: 'prog',
+      cim: { hu: "Titkok ne kerüljenek a Gitbe", de: "Geheimnisse gehören nicht in Git", en: "Keep secrets out of Git" },
+      szoveg: {
+        hu: ["Jelszó, API-kulcs, kapcsolati szöveg ne legyen a forráskódban. Használj környezeti változót vagy titokkezelőt, a `.env` fájlt pedig told a `.gitignore`-ba.", "Ha mégis felkerült a tárolóba, a kulcsot le kell cserélni: a commit törlése nem elég."],
+        de: ["Passwörter, API-Schlüssel und Connection-Strings gehören nicht in den Quellcode. Nutze Umgebungsvariablen oder einen Secret-Manager und setze die `.env`-Datei in die `.gitignore`.", "Ist ein Geheimnis doch im Repository gelandet, muss der Schlüssel getauscht werden: Den Commit zu löschen reicht nicht."],
+        en: ["Passwords, API keys and connection strings don't belong in the source code. Use environment variables or a secrets manager, and add the `.env` file to `.gitignore`.", "If a secret did land in the repository, the key has to be rotated: deleting the commit is not enough."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `import os
+DB_JELSZO = os.environ["DB_JELSZO"]
+
+# .gitignore
+# .env`,
+        en: `import os
+DB_PASSWORD = os.environ["DB_PASSWORD"]
+
+# .gitignore
+# .env`
+      }
+    },
+    { /* 17 */
+      kat: 'db',
+      cim: { hu: "Ne csomagold függvénybe az indexelt oszlopot", de: "Wickle die indizierte Spalte nicht in eine Funktion", en: "Don't wrap the indexed column in a function" },
+      szoveg: {
+        hu: ["Ha a `WHERE` feltételben függvényt hívsz az oszlopon, az index sok adatbázisban nem használható. Írd át tartományfeltételre."],
+        de: ["Wendest du in der `WHERE`-Bedingung eine Funktion auf die Spalte an, kann der Index in vielen Datenbanken nicht genutzt werden. Schreibe sie als Bereichsbedingung um."],
+        en: ["If you call a function on the column in a `WHERE` condition, many databases can't use the index. Rewrite it as a range condition."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `-- Lassú: minden sorra kiértékeli a függvényt
+WHERE YEAR(datum) = 2026
+
+-- Gyors: az index használható
+WHERE datum >= '2026-01-01' AND datum < '2027-01-01'`,
+        de: `-- Langsam: Die Funktion wird für jede Zeile ausgewertet
+WHERE YEAR(order_date) = 2026
+
+-- Schnell: Der Index kann genutzt werden
+WHERE order_date >= '2026-01-01' AND order_date < '2027-01-01'`,
+        en: `-- Slow: the function is evaluated for every row
+WHERE YEAR(order_date) = 2026
+
+-- Fast: the index can be used
+WHERE order_date >= '2026-01-01' AND order_date < '2027-01-01'`
+      }
+    },
+    { /* 18 */
+      kat: 'elem',
+      cim: { hu: "Reprodukálható elemzés", de: "Reproduzierbare Analyse", en: "Reproducible analysis" },
+      szoveg: {
+        hu: ["Fix véletlenmag, rögzített csomagverziók, és az elemzés fusson le elölről hiba nélkül. Így fél év múlva te is, a kollégád is meg tudja ismételni az eredményt."],
+        de: ["Fester Zufalls-Seed, festgeschriebene Paketversionen, und die Analyse soll von vorn fehlerfrei durchlaufen. So können du und dein Kollege das Ergebnis auch in einem halben Jahr wiederholen."],
+        en: ["A fixed random seed, pinned package versions, and an analysis that runs top to bottom without errors. That way you, and your colleague, can repeat the result half a year from now."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `import random
+import numpy as np
+
+random.seed(42)
+np.random.seed(42)
+
+# Verziók rögzítése:
+# pip freeze > requirements.txt`,
+        de: `import random
+import numpy as np
+
+random.seed(42)
+np.random.seed(42)
+
+# Versionen festschreiben:
+# pip freeze > requirements.txt`,
+        en: `import random
+import numpy as np
+
+random.seed(42)
+np.random.seed(42)
+
+# Pin the versions:
+# pip freeze > requirements.txt`
+      }
+    },
+    { /* 19 */
+      kat: 'opt',
+      cim: { hu: "Pandas: vektorizálj, ne ciklusozz", de: "Pandas: vektorisieren statt Schleifen", en: "Pandas: vectorize, don't loop" },
+      szoveg: {
+        hu: ["A soronként végigmenő `apply` vagy `for` ciklus sokszor több tízszer lassabb, mint a teljes oszlopon végzett művelet.", "Nagy adatnál a Parquet formátum is gyorsabb és kisebb a CSV-nél."],
+        de: ["Ein `apply` oder `for` über jede Zeile ist oft um ein Vielfaches (teils Dutzende Male) langsamer als dieselbe Operation auf der ganzen Spalte.", "Bei großen Datenmengen ist auch das Parquet-Format schneller und kleiner als CSV."],
+        en: ["An `apply` or `for` loop over each row is often many times (sometimes dozens of times) slower than the same operation on the whole column.", "For large data the Parquet format is also faster and smaller than CSV."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `# Lassú
+df["brutto"] = df.apply(lambda s: s["netto"] * 1.27, axis=1)
+
+# Gyors
+df["brutto"] = df["netto"] * 1.27
+
+df.to_parquet("adatok.parquet")`,
+        de: `# Langsam
+df["gross"] = df.apply(lambda r: r["net"] * 1.19, axis=1)
+
+# Schnell
+df["gross"] = df["net"] * 1.19
+
+df.to_parquet("data.parquet")`,
+        en: `# Slow
+df["gross"] = df.apply(lambda r: r["net"] * 1.20, axis=1)
+
+# Fast
+df["gross"] = df["net"] * 1.20
+
+df.to_parquet("data.parquet")`
+      }
+    },
+    { /* 20 */
+      kat: 'prog',
+      cim: { hu: "Hibajavításhoz írj regressziós tesztet", de: "Schreibe für jede Fehlerbehebung einen Regressionstest", en: "Write a regression test for every bug fix" },
+      szoveg: {
+        hu: ["Amikor hibát javítasz, először írj egy tesztet, ami elbukik, aztán javíts, hogy zöld legyen. Így a hiba nem tér vissza észrevétlenül."],
+        de: ["Wenn du einen Fehler behebst, schreibe zuerst einen Test, der fehlschlägt, und repariere dann den Code, bis er grün wird. So kehrt der Fehler nicht unbemerkt zurück."],
+        en: ["When you fix a bug, first write a test that fails, then fix the code until it goes green. That way the bug can't sneak back in unnoticed."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `# futtatás: pytest -q
+def test_kerekites_felfele():
+    assert kerekit(2.5) == 3   # ez volt a hiba`,
+        de: `# Ausführen mit: pytest -q
+def test_round_half_up():
+    assert round_half_up(2.5) == 3   # das war der Fehler`,
+        en: `# run with: pytest -q
+def test_round_half_up():
+    assert round_half_up(2.5) == 3   # this was the bug`
+      }
+    },
+    { /* 21 */
+      kat: 'db',
+      cim: { hu: "A mentés addig nem mentés, amíg nem állítottad vissza", de: "Ein Backup ist erst ein Backup, wenn du es zurückgespielt hast", en: "A backup isn't a backup until you've restored it" },
+      szoveg: {
+        hu: ["Rendszeresen próbáld ki, hogy a mentésből tényleg visszaállítható az adatbázis, és mérd meg, mennyi ideig tart.", "Jó alapszabály a 3-2-1: három másolat, két különböző adathordozón, egy telephelyen kívül."],
+        de: ["Probiere regelmäßig aus, dass sich die Datenbank wirklich aus dem Backup wiederherstellen lässt, und miss, wie lange das dauert.", "Eine gute Grundregel ist 3-2-1: drei Kopien, auf zwei verschiedenen Medien, eine davon außer Haus."],
+        en: ["Regularly check that the database can really be restored from your backup, and measure how long it takes.", "A good rule of thumb is 3-2-1: three copies, on two different media, one of them off-site."]
+      },
+      pl: 'Shell',
+      kod: {
+        hu: `pg_dump -Fc -f mentes.dump termeles
+createdb teszt_visszaallitas
+pg_restore -d teszt_visszaallitas mentes.dump`,
+        en: `pg_dump -Fc -f backup.dump production
+createdb restore_test
+pg_restore -d restore_test backup.dump`
+      }
+    },
+    { /* 22 */
+      kat: 'elem',
+      cim: { hu: "Diagram: ne hazudjon a tengely", de: "Diagramme: Die Achse darf nicht lügen", en: "Charts: don't let the axis lie" },
+      szoveg: {
+        hu: ["Az oszlopdiagram tengelye nullánál induljon, különben a kis különbség is óriásinak látszik.", "Sok szín helyett egyetlen színnel emeld ki azt, amit mutatni akarsz, a többi legyen szürke."],
+        de: ["Die Achse eines Balkendiagramms sollte bei null beginnen, sonst wirkt ein kleiner Unterschied riesig.", "Statt vieler Farben hebe nur das Wesentliche mit einer Farbe hervor und halte den Rest grau."],
+        en: ["A bar chart's axis should start at zero, otherwise a small difference looks huge.", "Instead of many colors, highlight what you want to show with one color and keep the rest gray."]
+      },
+      pl: 'Python',
+      kod: {
+        hu: `import matplotlib.pyplot as plt
+
+plt.bar(nevek, ertekek, color=["lightgray", "lightgray", "tab:red"])
+plt.ylim(bottom=0)
+plt.show()`,
+        en: `import matplotlib.pyplot as plt
+
+plt.bar(names, values, color=["lightgray", "lightgray", "tab:red"])
+plt.ylim(bottom=0)
+plt.show()`
+      }
+    },
+    { /* 23 */
+      kat: 'opt',
+      cim: { hu: "Lapozás: OFFSET helyett keyset", de: "Paginierung: Keyset statt OFFSET", en: "Pagination: keyset instead of OFFSET" },
+      szoveg: {
+        hu: ["Az `OFFSET 100000` az adatbázissal akkor is végigolvastatja az átugrott sorokat. Jegyezd meg az utolsó látott azonosítót, és onnan folytasd."],
+        de: ["`OFFSET 100000` zwingt die Datenbank, die übersprungenen Zeilen trotzdem zu lesen. Merke dir die zuletzt gesehene ID und mache dort weiter."],
+        en: ["`OFFSET 100000` makes the database read all the skipped rows anyway. Remember the last seen ID and continue from there."]
+      },
+      pl: 'SQL',
+      kod: {
+        hu: `-- Mélyebb oldalakon egyre lassabb
+SELECT id, cim FROM cikk ORDER BY id LIMIT 50 OFFSET 100000;
+
+-- Mindig gyors (az id-n legyen index)
+SELECT id, cim FROM cikk WHERE id > 100050 ORDER BY id LIMIT 50;`,
+        de: `-- Wird auf tieferen Seiten immer langsamer
+SELECT id, title FROM article ORDER BY id LIMIT 50 OFFSET 100000;
+
+-- Immer schnell (Index auf id nötig)
+SELECT id, title FROM article WHERE id > 100050 ORDER BY id LIMIT 50;`,
+        en: `-- Gets slower on deeper pages
+SELECT id, title FROM article ORDER BY id LIMIT 50 OFFSET 100000;
+
+-- Always fast (needs an index on id)
+SELECT id, title FROM article WHERE id > 100050 ORDER BY id LIMIT 50;`
+      }
+    },
+    { /* 24 */
+      kat: 'szent',
+      cim: { hu: "Ünnepi szabály: ünnep előtt nincs éles telepítés", de: "Feiertagsregel: Vor den Feiertagen kein Produktiv-Deployment", en: "Holiday rule: no production deploys before the holidays" },
+      szoveg: {
+        hu: ["Szenteste van: a legjobb optimalizálás, ha nem téged hívnak éjjel. Ünnepek előtt ne élesíts nagy változtatást, ellenőrizd a mentéseket, a monitoring riasztásokat és az ügyeleti elérhetőségeket.", "Boldog karácsonyt és hibamentes új évet kívánunk!"],
+        de: ["Es ist Heiligabend: Die beste Optimierung ist, nachts nicht angerufen zu werden. Spiele vor den Feiertagen keine größeren Änderungen live und prüfe Backups, Monitoring-Alarme und Bereitschaftskontakte.", "Frohe Weihnachten und einen fehlerfreien Start ins neue Jahr!"],
+        en: ["It's Christmas Eve: the best optimization is not getting called at night. Don't ship big changes to production before the holidays, and check your backups, monitoring alerts and on-call contacts.", "Merry Christmas and a bug-free New Year!"]
+      },
+      pl: 'Git',
+      kod: {
+        hu: `git commit -m "Boldog karácsonyt! Nincs több éles deploy az évben."`,
+        de: `git commit -m "Frohe Weihnachten! Keine Produktiv-Deployments mehr in diesem Jahr."`,
+        en: `git commit -m "Merry Christmas! No more production deploys this year."`
+      }
+    }
+  ];
+
+  /* =====================================================================
+     Segédek
+     ===================================================================== */
+  var $ = function (id) { return document.getElementById(id); };
+  var L = 'hu';        // aktuális nyelv
+  var tema = 'dark';   // aktuális téma
+
+  function T(kulcs) { return UI[L][kulcs]; }
+
+  // Többnyelvű érték kiválasztása: objektumból az aktuális nyelv (tartalék: en, hu)
+  function F(x) {
+    if (x && typeof x === 'object' && !Array.isArray(x)) return x[L] || x.en || x.hu;
+    return x;
+  }
+
+  function budapestMost() {
+    var resz = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Budapest', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date());
+    var o = {};
+    resz.forEach(function (r) { o[r.type] = r.value; });
+    var most = { ev: +o.year, ho: +o.month, nap: +o.day, ido: o.hour + ':' + o.minute + ':' + o.second };
+
+    // Tesztelés: ?datum=2026-12-24
+    var m = /[?&]datum=(\d{4})-(\d{2})-(\d{2})/.exec(location.search);
+    if (m) { most.ev = +m[1]; most.ho = +m[2]; most.nap = +m[3]; most.teszt = true; }
+    return most;
+  }
+
+  function tarolasOlvas(kulcs) {
+    try { return window.localStorage.getItem(kulcs); } catch (e) { return null; }
+  }
+  function tarolasIr(kulcs, ertek) {
+    try { window.localStorage.setItem(kulcs, ertek); } catch (e) { /* nem baj */ }
+  }
+  function tarolasTorol(kulcs) {
+    try { window.localStorage.removeItem(kulcs); } catch (e) { /* nem baj */ }
+  }
+
+  function szovegBe(szoveg, szulo) {
+    szoveg.split('`').forEach(function (resz, i) {
+      if (i % 2 === 1) {
+        var c = document.createElement('code');
+        c.textContent = resz;
+        szulo.appendChild(c);
+      } else {
+        szulo.appendChild(document.createTextNode(resz));
+      }
+    });
+  }
+
+  /* =====================================================================
+     Állapot
+     ===================================================================== */
+  var most = budapestMost();
+  var naptarEv = most.ho === 1 ? most.ev - 1 : most.ev;
+  var TAR_KULCS = 'itAdvent' + naptarEv;
+  var megnyitva = {};
+  try {
+    (JSON.parse(tarolasOlvas(TAR_KULCS) || '[]') || []).forEach(function (n) { megnyitva[n] = true; });
+  } catch (e) { megnyitva = {}; }
+
+  var ajtok = {};
+  var aktualisNap = 0;
+  var utolsoGomb = null;
+  var ertesitesIdo = null;
+
+  function nyithato(n) {
+    if (most.ho === 12) return n <= most.nap;
+    if (most.ho === 1) return true;
+    return false;
+  }
+  function maVan(n) { return most.ho === 12 && n === most.nap; }
+
+  function mentes() {
+    var lista = Object.keys(megnyitva).map(Number);
+    tarolasIr(TAR_KULCS, JSON.stringify(lista));
+  }
+
+  function ertesites(uzenet) {
+    var el = $('ertesites');
+    el.textContent = uzenet;
+    el.classList.add('latszik');
+    clearTimeout(ertesitesIdo);
+    ertesitesIdo = setTimeout(function () { el.classList.remove('latszik'); }, 2600);
+  }
+
+  /* =====================================================================
+     Rács
+     ===================================================================== */
+  function ajtoFrissit(n) {
+    var b = ajtok[n];
+    var nyit = nyithato(n);
+    var kinyitva = nyit && !!megnyitva[n];
+    var k = KAT[TIPPEK[n - 1].kat];
+
+    b.className = 'ajto' + (nyit ? ' available' : ' locked') + (maVan(n) ? ' today' : '') +
+                  (kinyitva ? ' opened' : '') + (n === 24 ? ' szenteste' : '');
+    b.setAttribute('aria-disabled', nyit ? 'false' : 'true');
+    b.querySelector('.jelveny').textContent = T('ma');
+    b.querySelector('.datum').textContent = T('datumRovid')(n);
+    b.querySelector('.szam').textContent = n;
+
+    var cimke = b.querySelector('.cimke');
+    if (!nyit) cimke.textContent = n === 24 ? T('szenteste') : T('zarva');
+    else if (kinyitva) cimke.textContent = k.ikon + ' ' + F(k.nev);
+    else cimke.textContent = maVan(n) ? T('kattints') : T('nyisd');
+
+    var allapot = !nyit ? T('allZarva') : (kinyitva ? T('allKinyitva') : (maVan(n) ? T('allMa') : T('allNyithato')));
+    b.setAttribute('aria-label', T('ajtoNev')(n) + allapot);
+  }
+
+  function racsEpit() {
+    var racs = $('racs');
+    for (var n = 1; n <= 24; n++) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.nap = n;
+      b.innerHTML = '<span class="jelveny"></span><span class="datum"></span><span class="szam"></span><span class="cimke"></span>';
+      b.addEventListener('click', ajtoKattintas);
+      li.appendChild(b);
+      racs.appendChild(li);
+      ajtok[n] = b;
+    }
+  }
+
+  function mindFrissit() {
+    for (var n = 1; n <= 24; n++) ajtoFrissit(n);
+    haladasFrissit();
+  }
+
+  function haladasFrissit() {
+    var db = 0;
+    for (var n = 1; n <= 24; n++) if (nyithato(n) && megnyitva[n]) db++;
+    $('haladasSzoveg').textContent = T('haladas')(db);
+    $('savBelso').style.width = (db / 24 * 100) + '%';
+  }
+
+  function ajtoKattintas(e) {
+    var b = e.currentTarget;
+    var n = +b.dataset.nap;
+    if (!nyithato(n)) {
+      b.classList.remove('razas');
+      void b.offsetWidth;
+      b.classList.add('razas');
+      ertesites(most.ho === 12 ? T('zarvaErtesites')(n) : T('mikorNyilik'));
+      return;
+    }
+    utolsoGomb = b;
+    if (!megnyitva[n]) {
+      b.classList.add('nyilik');
+      setTimeout(function () {
+        b.classList.remove('nyilik');
+        tippMegnyit(n);
+      }, 280);
+    } else {
+      tippMegnyit(n);
+    }
+  }
+
+  /* =====================================================================
+     Felugró ablak
+     ===================================================================== */
+  // A tipp tartalmának kitöltése az aktuális nyelven
+  function tippTolt(n) {
+    var t = TIPPEK[n - 1];
+    var k = KAT[t.kat];
+
+    var kat = $('tipKat');
+    kat.textContent = k.ikon + ' ' + F(k.nev);
+    kat.style.background = k.szin;
+    $('tipDatum').textContent = T('tipDatum')(n);
+    $('tipCim').textContent = F(t.cim);
+
+    var szoveg = $('tipSzoveg');
+    szoveg.textContent = '';
+    F(t.szoveg).forEach(function (bekezdes) {
+      var p = document.createElement('p');
+      szovegBe(bekezdes, p);
+      szoveg.appendChild(p);
+    });
+
+    var kod = F(t.kod);
+    $('kodKeret').style.display = kod ? '' : 'none';
+    $('kodNyelv').textContent = t.pl || '';
+    $('kod').textContent = kod || '';
+    $('masol').textContent = T('masol');
+
+    var elozo = $('elozo');
+    var kov = $('kovetkezo');
+    elozo.textContent = n > 1 ? T('elozo')(n - 1) : '';
+    kov.textContent = n < 24 ? T('kovetkezo')(n + 1) : '';
+    elozo.style.visibility = n > 1 ? 'visible' : 'hidden';
+    kov.style.visibility = n < 24 ? 'visible' : 'hidden';
+    elozo.disabled = !(n > 1 && nyithato(n - 1));
+    kov.disabled = !(n < 24 && nyithato(n + 1));
+  }
+
+  function tippMegnyit(n) {
+    aktualisNap = n;
+
+    if (!megnyitva[n]) {
+      megnyitva[n] = true;
+      mentes();
+    }
+    ajtoFrissit(n);
+    haladasFrissit();
+    tippTolt(n);
+
+    var takaro = $('takaro');
+    takaro.classList.add('latszik');
+    takaro.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    $('ablak').scrollTop = 0;
+    $('ablak').focus();
+  }
+
+  function tippBezar() {
+    var takaro = $('takaro');
+    if (!takaro.classList.contains('latszik')) return;
+    takaro.classList.remove('latszik');
+    takaro.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    aktualisNap = 0;
+    if (utolsoGomb) utolsoGomb.focus();
+  }
+
+  function szomszed(irany) {
+    var n = aktualisNap + irany;
+    if (n >= 1 && n <= 24 && nyithato(n)) {
+      utolsoGomb = ajtok[n];
+      tippMegnyit(n);
+    }
+  }
+
+  function masolas() {
+    var szoveg = $('kod').textContent;
+    var gomb = $('masol');
+    function kesz() {
+      gomb.textContent = T('masolva');
+      setTimeout(function () { gomb.textContent = T('masol'); }, 1600);
+    }
+    function tartalek() {
+      var ta = document.createElement('textarea');
+      ta.value = szoveg;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); kesz(); } catch (e) { ertesites(T('masolHiba')); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(szoveg).then(kesz, tartalek);
+    } else {
+      tartalek();
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!$('takaro').classList.contains('latszik')) return;
+    if (e.key === 'Escape') { tippBezar(); return; }
+    if (e.key === 'ArrowLeft') { szomszed(-1); return; }
+    if (e.key === 'ArrowRight') { szomszed(1); return; }
+    if (e.key === 'Tab') {
+      var elemek = Array.prototype.filter.call(
+        $('ablak').querySelectorAll('button'),
+        function (x) { return !x.disabled && x.style.visibility !== 'hidden'; }
+      );
+      if (!elemek.length) return;
+      var elso = elemek[0], utolso = elemek[elemek.length - 1];
+      if (e.shiftKey && (document.activeElement === elso || document.activeElement === $('ablak'))) {
+        e.preventDefault(); utolso.focus();
+      } else if (!e.shiftKey && document.activeElement === utolso) {
+        e.preventDefault(); elso.focus();
+      }
+    }
+  });
+
+  $('bezar').addEventListener('click', tippBezar);
+  $('takaro').addEventListener('click', function (e) { if (e.target === $('takaro')) tippBezar(); });
+  $('elozo').addEventListener('click', function () { szomszed(-1); });
+  $('kovetkezo').addEventListener('click', function () { szomszed(1); });
+  $('masol').addEventListener('click', masolas);
+
+  $('visszaGomb').addEventListener('click', function () {
+    if (window.confirm(T('megerosit'))) {
+      megnyitva = {};
+      tarolasTorol(TAR_KULCS);
+      mindFrissit();
+      ertesites(T('visszaKesz'));
+    }
+  });
+
+  /* =====================================================================
+     Nyelv
+     ===================================================================== */
+  function kezdoNyelv() {
+    var m = /[?&]lang=(hu|de|en)\b/.exec(location.search);
+    if (m) return m[1];
+    var mentett = tarolasOlvas('itAdventNyelv');
+    if (mentett && UI[mentett]) return mentett;
+    var bongeszo = String(navigator.language || 'hu').slice(0, 2).toLowerCase();
+    return UI[bongeszo] ? bongeszo : 'en';
+  }
+
+  function nyelvAlkalmaz(uj, ment) {
+    L = uj;
+    if (ment) tarolasIr('itAdventNyelv', L);
+
+    document.documentElement.setAttribute('lang', L);
+    document.title = T('docTitle');
+    $('leiras').setAttribute('content', T('metaDesc'));
+    $('cim').textContent = T('cim');
+    $('alcim').textContent = T('alcim');
+    $('tagSor').textContent = T('tag');
+    $('idezet').textContent = T('idezet');
+    $('nyelvCsoport').setAttribute('aria-label', T('nyelvCsoport'));
+    $('visszaGomb').textContent = T('visszaallit');
+    $('bezar').setAttribute('aria-label', T('bezar'));
+
+    Array.prototype.forEach.call($('nyelvCsoport').querySelectorAll('button'), function (g) {
+      g.setAttribute('aria-pressed', g.getAttribute('data-nyelv') === L ? 'true' : 'false');
+    });
+
+    havazasFelirat();
+    temaFelirat();
+    mindFrissit();
+    ora();
+    if (aktualisNap) tippTolt(aktualisNap);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('#nyelvCsoport button'), function (g) {
+    g.addEventListener('click', function () { nyelvAlkalmaz(g.getAttribute('data-nyelv'), true); });
+  });
+
+  /* =====================================================================
+     Téma (sötét / világos)
+     ===================================================================== */
+  function temaFelirat() {
+    var g = $('temaGomb');
+    g.textContent = tema === 'dark' ? T('temaVilagosra') : T('temaSotetre');
+    g.setAttribute('aria-label', g.textContent);
+  }
+
+  function temaBeallit(uj, ment) {
+    tema = uj === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', tema);
+    $('temaMeta').setAttribute('content', tema === 'light' ? '#eef5ff' : '#0b1d3a');
+    if (ment) tarolasIr('itAdventTema', tema);
+    temaFelirat();
+  }
+
+  $('temaGomb').addEventListener('click', function () {
+    temaBeallit(tema === 'dark' ? 'light' : 'dark', true);
+  });
+
+  // Ha a felhasználó még nem választott, a rendszerbeállítást követjük
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: light)');
+    var valtozas = function (e) {
+      if (tarolasOlvas('itAdventTema') === null) temaBeallit(e.matches ? 'light' : 'dark', false);
+    };
+    if (mq.addEventListener) mq.addEventListener('change', valtozas);
+    else if (mq.addListener) mq.addListener(valtozas);
+  }
+
+  /* =====================================================================
+     Óra és napváltás
+     ===================================================================== */
+  function ora() {
+    var uj = budapestMost();
+    var valtott = uj.ho !== most.ho || uj.nap !== most.nap || uj.ev !== most.ev;
+    most = uj;
+    if (valtott) mindFrissit();
+    $('ido').innerHTML = '';
+    $('ido').appendChild(document.createTextNode((most.teszt ? T('tesztElo') : T('maElo')) + ' '));
+    var b = document.createElement('b');
+    b.textContent = T('datum')(most.ev, most.ho, most.nap);
+    $('ido').appendChild(b);
+    $('ido').appendChild(document.createTextNode(' · ' + most.ido + ' (Budapest)'));
+  }
+
+  /* =====================================================================
+     Havazás
+     ===================================================================== */
+  var vaszon = $('hó');
+  var rajz = vaszon.getContext('2d');
+  var pelyhek = [];
+  var havazik = false;
+  var raf = 0;
+  var csokkentett = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function meretez() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vaszon.width = window.innerWidth * dpr;
+    vaszon.height = window.innerHeight * dpr;
+    rajz.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var db = Math.min(120, Math.floor(window.innerWidth / 11));
+    pelyhek = [];
+    for (var i = 0; i < db; i++) {
+      pelyhek.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1 + Math.random() * 2.4,
+        v: 0.4 + Math.random() * 1.1,
+        f: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function hoRajz() {
+    rajz.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    // Világos módban a fehér hó nem látszana: kékes pelyheket rajzolunk
+    rajz.fillStyle = tema === 'light' ? 'rgba(70,120,200,0.55)' : 'rgba(255,255,255,0.85)';
+    for (var i = 0; i < pelyhek.length; i++) {
+      var p = pelyhek[i];
+      p.y += p.v;
+      p.f += 0.015;
+      p.x += Math.sin(p.f) * 0.5;
+      if (p.y > window.innerHeight + 5) { p.y = -5; p.x = Math.random() * window.innerWidth; }
+      rajz.beginPath();
+      rajz.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      rajz.fill();
+    }
+    raf = requestAnimationFrame(hoRajz);
+  }
+
+  function havazasFelirat() {
+    var g = $('havazasGomb');
+    g.textContent = T('havazas')(havazik);
+    g.setAttribute('aria-pressed', havazik ? 'true' : 'false');
+  }
+
+  function havazasBeallit(be, ment) {
+    havazik = be;
+    cancelAnimationFrame(raf);
+    rajz.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (be && !document.hidden) raf = requestAnimationFrame(hoRajz);
+    havazasFelirat();
+    if (ment) tarolasIr('itAdventHavazas', be ? '1' : '0');
+  }
+
+  $('havazasGomb').addEventListener('click', function () { havazasBeallit(!havazik, true); });
+  window.addEventListener('resize', meretez);
+  document.addEventListener('visibilitychange', function () {
+    cancelAnimationFrame(raf);
+    if (havazik && !document.hidden) raf = requestAnimationFrame(hoRajz);
+  });
+
+  /* =====================================================================
+     Indítás
+     ===================================================================== */
+  tema = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  $('temaMeta').setAttribute('content', tema === 'light' ? '#eef5ff' : '#0b1d3a');
+
+  racsEpit();
+  meretez();
+  var mentett = tarolasOlvas('itAdventHavazas');
+  havazik = mentett === null ? !csokkentett : mentett === '1';
+  nyelvAlkalmaz(kezdoNyelv(), false);
+  havazasBeallit(havazik, false);
+  setInterval(ora, 1000);
+})();
+</script>
+</body>
+</html>

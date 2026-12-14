@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Magyar nyelvű, gyakorlati Google AI Studio és Gemini fejlesztői tudásbázis.">
+<title>Google AI Studio Akadémia – Magyar tudásbázis</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#172238;--text:#e9eefb;--muted:#a9b5cc;--line:#293650;--accent:#8ab4f8;--accent2:#a78bfa;--green:#73daca;--yellow:#f6c86b;--red:#ff8f9b;--shadow:0 12px 34px #0005}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#1b2b50 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button,input{font:inherit}
+header{position:sticky;top:0;z-index:10;background:#0b1020eF;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.top{max-width:1500px;margin:auto;padding:12px 22px;display:flex;align-items:center;gap:14px}.brand{font-weight:800;letter-spacing:.2px;white-space:nowrap}.brand span{color:var(--accent)}.top small{color:var(--muted)}.top .spacer{flex:1}
+.search{width:min(360px,36vw);background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;color:var(--text)}
+.layout{max-width:1500px;margin:auto;display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px 22px}
+aside{position:sticky;top:78px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;background:#10192b;border:1px solid var(--line);border-radius:16px;padding:16px}
+aside h3{margin:2px 0 12px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.nav button{display:flex;width:100%;text-align:left;gap:10px;align-items:flex-start;background:transparent;color:var(--muted);border:0;border-radius:9px;padding:9px 10px;cursor:pointer}
+.nav button:hover,.nav button.active{background:#20304c;color:var(--text)}.nav b{color:var(--accent);font-size:12px;min-width:22px}
+.progress{margin-top:18px;padding:12px;background:var(--panel2);border-radius:12px}.bar{height:7px;background:#303e58;border-radius:10px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--green))}
+main{min-width:0}.hero{padding:34px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(130deg,#172b4a,#172038 58%,#241c42);box-shadow:var(--shadow);margin-bottom:20px}
+.eyebrow{color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:1.6px;font-weight:800}.hero h1{font-size:clamp(30px,4vw,48px);line-height:1.12;margin:10px 0}.hero p{max-width:850px;color:#c5d0e5;font-size:17px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.pill{border:1px solid #536789;border-radius:30px;padding:5px 10px;font-size:12px;color:#dbe8ff}
+.notice{padding:15px 17px;border-left:3px solid var(--yellow);background:#302a1d66;border-radius:9px;margin:16px 0;color:#e8dfc7}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 20px #0002}
+h2{font-size:27px;line-height:1.25;margin:0 0 12px}h3{font-size:19px;margin:22px 0 8px}h4{margin:14px 0 5px;color:#dbe6fa}
+p{color:#c6d0e2}.muted{color:var(--muted)}.small{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{background:var(--panel2);padding:15px;border-radius:12px;border:1px solid #2a3a57}.tile strong{display:block;margin-bottom:4px}
+ul,ol{padding-left:22px;color:#cbd5e7}li{margin:5px 0}
+pre{position:relative;overflow:auto;background:#080e1b;border:1px solid #26334c;border-radius:12px;padding:16px;padding-top:42px;color:#d8e6ff;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.copy{position:absolute;top:8px;right:8px;background:#243553;color:#dce8ff;border:1px solid #405579;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px}
+.inline{background:#25334d;padding:2px 6px;border-radius:5px;color:#cfe0ff;font-family:ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;margin:12px 0;color:#cbd5e7}th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px;vertical-align:top}th{color:#eff4ff;background:#1a2740}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}.btn{border:1px solid #52698e;background:#243654;color:#f2f6ff;padding:9px 13px;border-radius:9px;cursor:pointer}.btn.primary{background:#315c9d;border-color:#5489d4}.btn:hover{filter:brightness(1.15)}
+details{background:#111c30;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}summary{cursor:pointer;font-weight:700;color:#e4edff}
+.quiz label{display:block;padding:8px;border:1px solid var(--line);border-radius:8px;margin:7px 0;cursor:pointer}.quiz input{margin-right:8px}.result{padding:10px;border-radius:8px;margin-top:10px;background:#18382f;color:#b9f4dc}
+.module{display:none}.module.active{display:block}.tag{display:inline-block;font-size:11px;border-radius:20px;padding:3px 8px;background:#243a5d;color:#bcd7ff;margin-right:5px}
+footer{padding:25px;color:var(--muted);text-align:center}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:relative;top:0;max-height:none}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:24px}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.top{flex-wrap:wrap}.search{order:3;width:100%}.layout{padding:12px}.nav{grid-template-columns:1fr 1fr}.card{padding:16px}h2{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">✦ Google AI Studio <span>Akadémia</span></div><small>Magyar fejlesztői tudásbázis · 2026</small><div class="spacer"></div><input id="search" class="search" placeholder="Keresés a tananyagban… (pl. API, Build, JSON)"></div></header>
+<div class="layout">
+<aside>
+<h3>Tananyag navigáció</h3>
+<nav class="nav" id="nav">
+<button class="active" data-id="start"><b>00</b> Áttekintés</button>
+<button data-id="basics"><b>01</b> AI Studio alapok</button>
+<button data-id="models"><b>02</b> Modellek és promptok</button>
+<button data-id="build"><b>03</b> Build mód</button>
+<button data-id="api"><b>04</b> Gemini API</button>
+<button data-id="agents"><b>05</b> Agentek és eszközök</button>
+<button data-id="data"><b>06</b> AI Data Analyst</button>
+<button data-id="multimodal"><b>07</b> Multimodális feldolgozás</button>
+<button data-id="quality"><b>08</b> Tesztelés és biztonság</button>
+<button data-id="deploy"><b>09</b> GitHub és telepítés</button>
+<button data-id="labs"><b>10</b> Gyakorlófeladatok</button>
+<button data-id="glossary"><b>11</b> Fogalomtár és források</button>
+</nav>
+<div class="progress"><strong>Tanulási előrehaladás</strong><div class="bar"><i id="progressBar"></i></div><div class="small" id="progressText">0 / 12 modul elvégezve</div><button class="btn" id="resetProgress" style="margin-top:8px;width:100%">Haladás törlése</button></div>
+</aside>
+<main>
+<section class="hero">
+<div class="eyebrow">Gyakorlati kézikönyv · kezdőtől a haladó szintig</div>
+<h1>Google AI Studio<br>és Gemini fejlesztői tudásbázis</h1>
+<p>Tanuld meg a Gemini modellek kipróbálását, a Build móddal történő alkalmazásfejlesztést, az API-integrációt, az agentek működését és az AI-alapú adatelemzést – konkrét lépésekkel, másolható promptokkal és kódpéldákkal.</p>
+<div class="pills"><span class="pill">Google AI Studio</span><span class="pill">Build · React · Node.js</span><span class="pill">JavaScript · Python</span><span class="pill">Agents · Function Calling</span><span class="pill">Data Analytics</span></div>
+</section>
+<div class="notice"><strong>Dokumentációs megjegyzés:</strong> A Google AI Studio felülete és modellkínálata folyamatosan változik. A kézikönyv a 2026. december 14-én ellenőrzött hivatalos fejlesztői dokumentációra épül. A menüpontok neve vagy elhelyezése fiókonként és frissítésenként eltérhet. A modellek nevét mindig ellenőrizd a modellkatalógusban.</div>
+
+<section class="module active" id="start">
+<div class="card"><h2>00 · Hogyan használd ezt a tudásbázist?</h2>
+<p>Haladj sorrendben, de a bal oldali menüvel bármelyik fejezethez ugorhatsz. A kódblokkok másolhatók, a tanulási állapotot a böngésző helyben menti.</p>
+<div class="grid">
+<div class="tile"><strong>1. Ismerd meg a felületet</strong><span class="small">Playground, Build, API-kulcsok és projektek.</span></div>
+<div class="tile"><strong>2. Tanulj promptolni</strong><span class="small">System instruction, kontextus, példák, strukturált kimenet.</span></div>
+<div class="tile"><strong>3. Építs alkalmazást</strong><span class="small">Build mód, fájlok, preview, módosítások.</span></div>
+<div class="tile"><strong>4. Kapcsold be a Gemini API-t</strong><span class="small">JavaScript, Python, function calling, agentek.</span></div>
+</div>
+<h3>Előfeltételek</h3><ul><li>Google-fiók és hozzáférés a <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> felülethez.</li><li>Alapvető böngészőhasználat; a programozási példákhoz később VS Code és Python/Node.js.</li><li>Éles fejlesztéshez API-kulcs, környezeti változó és költségkeret-figyelés.</li></ul>
+<h3>Ajánlott tanulási útvonal</h3><ol><li>01–02. modul: felület és prompttervezés.</li><li>03. modul: Build móddal első webalkalmazás.</li><li>04–05. modul: API, eszközök és agentek.</li><li>06–09. modul: adatelemzés, biztonság, telepítés.</li><li>10. modul: önálló gyakorlóprojekt.</li></ol>
+<button class="btn primary done" data-module="start">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="basics">
+<div class="card"><h2>01 · Google AI Studio alapok</h2>
+<p>A Google AI Studio a Gemini modellek kipróbálására, promptok tesztelésére, API-kulcsok kezelésére és alkalmazásprototípusok készítésére szolgáló fejlesztői környezet.</p>
+<h3>A három alapvető munkaterület</h3>
+<div class="grid">
+<div class="tile"><strong>Playground</strong>Promptok, modellbeállítások, System Instructions és válaszok tesztelése.</div>
+<div class="tile"><strong>Build</strong>Természetes nyelvű utasításból webes vagy Android-alkalmazás létrehozása.</div>
+<div class="tile"><strong>API keys / Projects</strong>API-kulcsok, projektek, hozzáférések és használat követése.</div>
+<div class="tile"><strong>Usage / Dashboard</strong>API-használat, limitek és költségek megfigyelése – az aktuális fiókfunkciók szerint.</div>
+</div>
+<h3>Első belépés – lépésenként</h3><ol><li>Nyisd meg az <a href="https://aistudio.google.com/" target="_blank" rel="noopener">aistudio.google.com</a> oldalt.</li><li>Jelentkezz be Google-fiókkal, és fogadd el az aktuális feltételeket.</li><li>Nyisd meg a Playgroundot, válassz elérhető Gemini modellt.</li><li>Írj egy egyszerű kérdést, például: „Magyarázd el a JSON szerepét egy webalkalmazásban.”</li><li>Módosíts egy beállítást, futtasd újra, és hasonlítsd össze a válaszokat.</li><li>API-fejlesztéshez az API keys oldalon hozz létre vagy válassz API-kulcsot.</li></ol>
+<div class="notice"><strong>API-kulcs:</strong> kezeld jelszóként. Ne illeszd be nyilvános HTML/JavaScript fájlba, GitHub-repozitóriumba vagy képernyőképre. Build módban használd a Secrets beállítást, saját szervernél pedig környezeti változót.</div>
+<h3>Playground-kísérlet</h3><pre><button class="copy">Másolás</button>Magyarázd el a következő fogalmakat egy kezdő fejlesztőnek:
+- Gemini modell
+- Prompt
+- System instruction
+- Token
+- API
+Mindegyikhez adj egy hétköznapi hasonlatot és egy rövid JavaScript-példát.</pre>
+<button class="btn primary done" data-module="basics">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="models">
+<div class="card"><h2>02 · Modellek, promptok és válaszvezérlés</h2>
+<p>A megfelelő modell kiválasztása feladatfüggő. Más szempont fontos egy gyors osztályozásnál, egy összetett elemzésnél vagy képalkotásnál. Ne rögzíts modellnevet régi blogból: ellenőrizd a <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">hivatalos modellkatalógusban</a>.</p>
+<h3>Prompt felépítése</h3><ol><li><b>Szerep:</b> milyen szakértőként működjön?</li><li><b>Cél:</b> pontosan mit kell elvégeznie?</li><li><b>Kontextus:</b> milyen adatok és körülmények ismertek?</li><li><b>Korlátok:</b> mit ne tegyen, milyen formátumot használjon?</li><li><b>Kimenet:</b> táblázat, JSON, lista vagy magyarázat.</li><li><b>Ellenőrzés:</b> hogyan jelezze a bizonytalanságot?</li></ol>
+<h3>Másolható System Instruction</h3><pre><button class="copy">Másolás</button>Te egy tapasztalt, körültekintő szoftverfejlesztési oktató vagy.
+Magyarul válaszolj, kivéve a kódot és a technikai azonosítókat.
+Válaszaid legyenek strukturáltak és ellenőrizhetők.
+Ha hiányzik egy fontos információ, kérdezz rá.
+Ne találj ki API-metódusokat, paramétereket vagy teszteredményeket.
+A bizonytalan állításokat jelöld.
+Kódmódosítás előtt ismertesd a tervet.
+A példákban használj biztonságos alapértelmezéseket.</pre>
+<h3>Hasznos promptminták</h3>
+<div class="grid">
+<div class="tile"><strong>Explain first</strong><span class="small">„Előbb magyarázd el a megoldás tervét, még ne írj kódot.”</span></div>
+<div class="tile"><strong>Few-shot</strong><span class="small">Adj 2–3 bemeneti példát és elvárt kimenetet, hogy a minta egyértelmű legyen.</span></div>
+<div class="tile"><strong>Structured output</strong><span class="small">„A választ a megadott JSON-sémának megfelelően add vissza.”</span></div>
+<div class="tile"><strong>Review</strong><span class="small">„Ne javíts. Előbb sorold fel a hibákat és a kockázatokat.”</span></div>
+</div>
+<h3>Paraméterek röviden</h3><table><tr><th>Beállítás</th><th>Mit befolyásol?</th><th>Gyakorlati megjegyzés</th></tr><tr><td>Temperature</td><td>Változatosság / véletlenszerűség</td><td>Alacsonyabb érték gyakran stabilabb, magasabb kreatívabb választ adhat.</td></tr><tr><td>Max output tokens</td><td>Válasz maximális hossza</td><td>Rövid kimenethez korlátozd; hosszú elemzéshez emeld.</td></tr><tr><td>Thinking / reasoning</td><td>Modell gondolkodási erőforrása</td><td>Modellfüggő; nem minden modellen érhető el.</td></tr><tr><td>Structured output</td><td>JSON-séma szerinti kimenet</td><td>Gépi feldolgozásnál előnyös, de az üzleti szabályokat ettől még ellenőrizni kell.</td></tr></table>
+<p class="small">Forrás: <a href="https://ai.google.dev/gemini-api/docs/prompting-strategies" target="_blank" rel="noopener">Prompting strategies</a>, <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Models</a>.</p>
+<button class="btn primary done" data-module="models">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="build">
+<div class="card"><h2>03 · Build mód – alkalmazás készítése promptból</h2>
+<p>A Build mód természetes nyelvű leírásból generál és módosít alkalmazásokat. A hivatalos leírás szerint a webes projektek alapértelmezett frontendje React, szerveroldali környezete Node.js. Android-alkalmazásokhoz Kotlin és Jetpack Compose is választható.</p>
+<p><a href="https://ai.google.dev/gemini-api/docs/aistudio-build-mode" target="_blank" rel="noopener">Hivatalos Build mód dokumentáció →</a></p>
+<h3>Első alkalmazás – lépésenként</h3><ol><li>Nyisd meg az AI Studio felületét, válaszd a Build módot.</li><li>Válaszd a webalkalmazás típusát, ha a cél böngészős app.</li><li>Írd le a felhasználót, célt, képernyőket, funkciókat és adatmodellt.</li><li>Kérj először működő minimális verziót (MVP), ne teljes vállalati rendszert.</li><li>Vizsgáld meg az előnézetet és a Code panelen a fájlokat.</li><li>Próbáld ki az összes gombot, űrlapot és hibás bemenetet.</li><li>Adj egyetlen jól körülhatárolt módosítási kérést.</li><li>GitHub-szinkronnal vagy ZIP-exporttal vidd ki a projektet saját fejlesztői környezetbe.</li></ol>
+<h3>Első Build prompt – AI Data Analyst MVP</h3><pre><button class="copy">Másolás</button>Készíts egy magyar nyelvű, reszponzív AI Data Analyst webalkalmazás MVP-t.
+
+Cél:
+A felhasználó CSV fájlt tölthessen fel, megtekinthesse az adatok
+előnézetét, és AI segítségével kérhessen elemzést.
+
+Képernyők:
+1. Áttekintő dashboard.
+2. CSV feltöltés és adat-előnézet.
+3. Elemzési kérdés megadása.
+4. Eredmények és megállapítások.
+5. Beállítások.
+
+Technikai elvárások:
+- React frontend és Node.js szerveroldali API.
+- Gemini API-hívás kizárólag szerveroldalról.
+- API-kulcs a Secrets beállításban, ne kerüljön a böngészőbe.
+- A CSV feldolgozását validáld.
+- A felhasználói adatokat ne küldd el automatikusan.
+- Hibás fájlnál jeleníts meg érthető hibaüzenetet.
+
+Először készíts tervet és fájlstruktúrát.
+Ezután építsd meg az MVP-t.
+A végén sorold fel a létrehozott fájlokat és a tesztelési
+lépéseket. Ne állítsd, hogy teszteltél, ha nem futtattad.</pre>
+<h3>Jó iterációs promptok</h3><pre><button class="copy">Másolás</button>Most csak a CSV feltöltés funkciót fejleszd.
+Ne változtasd meg a többi képernyőt.
+Kezeld az üres fájlt, hibás elválasztót, hiányzó fejlécet,
+túl nagy fájlt és a nem támogatott kiterjesztést.
+Mutasd meg, mely fájlokat módosítottad, és hogyan teszteljem.</pre>
+<h3>Build mód fontos képességei</h3><ul><li>Több fájlos projekt és élő előnézet.</li><li>React kliens és Node.js szerveroldali futtatás.</li><li>Secrets kezelése a szerveroldali titkokhoz.</li><li>GitHub import és kétirányú szinkron – a fiókban elérhető funkciók szerint.</li><li>ZIP-export és Cloud Run telepítés.</li><li>Firebase Authentication és Firestore integráció támogatott folyamatokkal.</li></ul>
+<div class="notice"><b>Fontos:</b> a Build mód által generált kód nem automatikusan élesüzemű minőségű. Ellenőrizd a jogosultságokat, adatvédelmet, költségeket, naplózást és a hibakezelést. A megosztott alkalmazás használata a te API-keretedet és adott esetben költségedet terhelheti.</div>
+<button class="btn primary done" data-module="build">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="api">
+<div class="card"><h2>04 · Gemini API – JavaScript és Python</h2>
+<p>Új fejlesztésnél a jelenlegi hivatalos dokumentáció az <b>Interactions API</b>-t ajánlja. A régebbi <code class="inline">generateContent</code> interfész továbbra is létezik, de új projektnél az Interactions API legyen az elsőként megismert megoldás.</p>
+<p><a href="https://aistudio.google.com/docs/get-started" target="_blank" rel="noopener">Hivatalos gyorsindítás →</a> · <a href="https://ai.google.dev/gemini-api/docs/interactions" target="_blank" rel="noopener">Interactions API →</a></p>
+<h3>API-kulcs létrehozása és biztonságos beállítása</h3><ol><li>AI Studio → API keys / Projects.</li><li>Hozz létre kulcsot, és válaszd ki a megfelelő projektet.</li><li>Ne másold be forráskódba.</li><li>Helyi fejlesztésnél környezeti változóként állítsd be.</li><li>Éles környezetben használd a hosting platform titokkezelőjét.</li><li>Figyeld a használatot, limiteket és számlázást.</li></ol>
+<h3>Python – minimális Interactions API példa</h3><pre><button class="copy">Másolás</button># Telepítés:
+# pip install -U google-genai
+#
+# GEMINI_API_KEY környezeti változó legyen beállítva.
+
+from google import genai
+
+client = genai.Client()
+
+response = client.interactions.create(
+    model="A_MODELLKATALOGUSBAN_ELERHETO_MODELL",
+    input="Magyarázd el röviden a REST API működését."
+)
+
+print(response.output_text)</pre>
+<h3>JavaScript – minimális Interactions API példa</h3><pre><button class="copy">Másolás</button>// Telepítés:
+// npm install @google/genai
+//
+// GEMINI_API_KEY legyen beállítva a környezetben.
+
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({});
+
+const response = await ai.interactions.create({
+  model: "A_MODELLKATALOGUSBAN_ELERHETO_MODELL",
+  input: "Magyarázd el röviden a REST API működését."
+});
+
+console.log(response.output_text);</pre>
+<p class="small">A példák szándékosan helyőrző modellnevet használnak. A ténylegesen elérhető modell azonosítóját a hivatalos modellkatalógusból válaszd ki. Az SDK alapértelmezett API-kulcs beolvasása a GEMINI_API_KEY környezeti változóból történik.</p>
+<h3>Python – többfordulós beszélgetés</h3><pre><button class="copy">Másolás</button>from google import genai
+
+client = genai.Client()
+model = "A_MODELLKATALOGUSBAN_ELERHETO_MODELL"
+
+first = client.interactions.create(
+    model=model,
+    input="Egy kisvállalkozás havi értékesítési adatait elemzem."
+)
+
+second = client.interactions.create(
+    model=model,
+    input="Milyen KPI-okat vizsgáljak?",
+    previous_interaction_id=first.id
+)
+
+print(second.output_text)</pre>
+<h3>JavaScript – többfordulós beszélgetés</h3><pre><button class="copy">Másolás</button>import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({});
+const model = "A_MODELLKATALOGUSBAN_ELERHETO_MODELL";
+
+const first = await ai.interactions.create({
+  model,
+  input: "Egy kisvállalkozás havi értékesítési adatait elemzem."
+});
+
+const second = await ai.interactions.create({
+  model,
+  input: "Milyen KPI-okat vizsgáljak?",
+  previous_interaction_id: first.id
+});
+
+console.log(second.output_text);</pre>
+<h3>Helyi futtatás – Windows PowerShell</h3><pre><button class="copy">Másolás</button># A jelenlegi PowerShell ablakra érvényes:
+$env:GEMINI_API_KEY="IDE_ILLessZ_BE_A_KULCSOT"
+
+# Python:
+pip install -U google-genai
+python app.py
+
+# JavaScript projektben:
+npm install @google/genai
+node app.js</pre>
+<div class="notice">A fenti kulcsbeállítás csak helyi, saját gépes tesztelésre szolgáló példa. Ne töltsd fel a PowerShell-parancsot vagy a kulcsot GitHubra. Build módban a Secrets panelt használd.</div>
+<h3>API-hibák és diagnosztika</h3><table><tr><th>Hibajelenség</th><th>Lehetséges ok / teendő</th></tr><tr><td>401 / 403</td><td>Hibás kulcs, projekt- vagy hozzáférési korlátozás. Ellenőrizd az API-kulcsot és projektet.</td></tr><tr><td>429</td><td>Rate limit vagy kvóta. Ellenőrizd a használati limiteket és a számlázási beállítást.</td></tr><tr><td>400</td><td>Hibás kérés, nem támogatott paraméter vagy séma.</td></tr><tr><td>Üres / csonka válasz</td><td>Kimeneti tokenlimit, megszakítás vagy nem kezelt válaszállapot.</td></tr></table>
+<button class="btn primary done" data-module="api">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="agents">
+<div class="card"><h2>05 · Agentek, Function Calling és eszközök</h2>
+<p>Az agent olyan AI-alapú folyamat, amely cél érdekében több lépést végezhet, eszközöket használhat, eredményeket értékelhet és folytathatja a munkát. A „chatbot”, a Function Calling és a menedzselt agent nem ugyanaz.</p>
+<h3>Három fogalom, amelyet különíts el</h3>
+<div class="grid"><div class="tile"><strong>Build mód agentje</strong>A projektfájlokat és az alkalmazás fejlesztési folyamatát kezeli.</div><div class="tile"><strong>Function Calling</strong>A modell eszközhívást javasol; a te programod hajtja végre a függvényt.</div><div class="tile"><strong>Managed Agent</strong>Google által kezelt távoli környezetben futó agent, eszközökkel és feladatvégrehajtással – elérhetősége és feltételei változhatnak.</div><div class="tile"><strong>Agent workflow</strong>Több lépésből álló folyamat, állapottal, ellenőrzéssel és emberi jóváhagyással.</div></div>
+<h3>Function Calling folyamata</h3><ol><li>A fejlesztő leírja a modell számára elérhető függvényt és paramétereit.</li><li>A felhasználó természetes nyelven kéri a feladatot.</li><li>A modell strukturált függvényhívást adhat vissza.</li><li>A saját program validálja a paramétereket és végrehajtja a függvényt.</li><li>A program visszaküldi az eredményt a modellnek.</li><li>A modell megfogalmazza a felhasználónak szóló választ.</li></ol>
+<h3>Python – Function Calling szemléltető minta</h3><pre><button class="copy">Másolás</button>from google import genai
+import json
+
+client = genai.Client()
+
+tool = {
+    "type": "function",
+    "name": "calculate_profit",
+    "description": "Árbevétel és költség alapján eredményt számol.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "revenue": {"type": "number"},
+            "cost": {"type": "number"}
+        },
+        "required": ["revenue", "cost"]
+    }
+}
+
+# A modell függvényhívást kezdeményezhet.
+# A függvényt a SAJÁT alkalmazásod hajtja végre.
+def calculate_profit(revenue, cost):
+    if revenue < 0 or cost < 0:
+        raise ValueError("Az értékek nem lehetnek negatívak.")
+    return {"profit": revenue - cost}
+
+# A teljes Interactions API tool-ciklus példája:
+# https://ai.google.dev/gemini-api/docs/function-calling</pre>
+<h3>JavaScript – saját függvény alapja</h3><pre><button class="copy">Másolás</button>function calculateProfit(revenue, cost) {
+  if (!Number.isFinite(revenue) || !Number.isFinite(cost)) {
+    throw new Error("Érvénytelen szám.");
+  }
+  if (revenue < 0 || cost < 0) {
+    throw new Error("Az értékek nem lehetnek negatívak.");
+  }
+  return {
+    profit: revenue - cost,
+    margin: revenue === 0
+      ? null
+      : (revenue - cost) / revenue
+  };
+}
+
+console.log(calculateProfit(1200000, 850000));</pre>
+<h3>Biztonsági szabályok agentekhez</h3><ul><li>Eszközönként csak a szükséges jogosultságot add meg.</li><li>Adatmódosítás, küldés, törlés vagy pénzügyi művelet előtt kérj emberi jóváhagyást.</li><li>Validáld a modell által visszaadott paramétereket.</li><li>Ne futtass korlátlan, AI által generált shell-parancsot.</li><li>Legyen timeout, naplózás, hibakezelés és költségkorlát.</li><li>Az agent kimenete nem megbízható utasítás: kezeld adatként, ne rendszerutasításként.</li></ul>
+<p><a href="https://ai.google.dev/gemini-api/docs/function-calling" target="_blank" rel="noopener">Function Calling dokumentáció</a> · <a href="https://ai.google.dev/gemini-api/docs/agents" target="_blank" rel="noopener">Agents dokumentáció</a></p>
+<button class="btn primary done" data-module="agents">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="data">
+<div class="card"><h2>06 · AI Data Analyst – adatelemzés Geminivel</h2>
+<p>Az AI kiválóan segíthet az adatok értelmezésében, kategorizálásában, összefoglalásában és a vizsgálati irányok javaslatában. A pénzügyi vagy üzleti számításokat azonban determinisztikus kóddal, SQL-lel vagy ellenőrzött elemzőkönyvtárral végezd, ne bízd kizárólag a nyelvi modellre.</p>
+<h3>Ajánlott adatfeldolgozási folyamat</h3><ol><li>CSV/Excel betöltése.</li><li>Oszlopnevek, adattípusok és hiányzó értékek ellenőrzése.</li><li>Számítások végrehajtása Python/pandas vagy SQL segítségével.</li><li>Az összesített, szükséges adat átadása a Gemini modellnek.</li><li>Megállapítások, magyarázatok és javaslatok kérése.</li><li>Az AI állításainak összevetése a forrásadatokkal.</li><li>Riport, táblázat és diagram előállítása.</li></ol>
+<h3>Gyakorló CSV-adat</h3><pre><button class="copy">Másolás</button>honap,arbevetel,koltseg
+Januar,1200000,850000
+Februar,1450000,920000
+Marcius,1100000,870000
+Aprilis,1800000,1050000
+Majus,2100000,1250000</pre>
+<h3>Python – ellenőrizhető számítás pandas segítségével</h3><pre><button class="copy">Másolás</button>import pandas as pd
+from io import StringIO
+
+csv_data = """honap,arbevetel,koltseg
+Januar,1200000,850000
+Februar,1450000,920000
+Marcius,1100000,870000
+Aprilis,1800000,1050000
+Majus,2100000,1250000
+"""
+
+df = pd.read_csv(StringIO(csv_data))
+df["eredmeny"] = df["arbevetel"] - df["koltseg"]
+df["eredmeny_hanyad"] = (
+    df["eredmeny"] / df["arbevetel"]
+).where(df["arbevetel"] != 0)
+
+print(df)
+print("Összes árbevétel:", df["arbevetel"].sum())
+print("Összes költség:", df["koltseg"].sum())
+print("Összes eredmény:", df["eredmeny"].sum())
+print("Legjobb hónap:", df.loc[df["eredmeny"].idxmax(), "honap"])</pre>
+<h3>JavaScript – egyszerű számítás</h3><pre><button class="copy">Másolás</button>const rows = [
+  { month: "Január", revenue: 1200000, cost: 850000 },
+  { month: "Február", revenue: 1450000, cost: 920000 },
+  { month: "Március", revenue: 1100000, cost: 870000 },
+  { month: "Április", revenue: 1800000, cost: 1050000 },
+  { month: "Május", revenue: 2100000, cost: 1250000 }
+];
+
+const result = rows.map(row => ({
+  ...row,
+  profit: row.revenue - row.cost,
+  margin: row.revenue === 0
+    ? null : (row.revenue - row.cost) / row.revenue
+}));
+
+const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0);
+const totalCost = rows.reduce((s, r) => s + r.cost, 0);
+const best = result.reduce((a, b) => a.profit > b.profit ? a : b);
+
+console.log({ result, totalRevenue, totalCost, best });</pre>
+<h3>Elemző prompt – tény és hipotézis különválasztása</h3><pre><button class="copy">Másolás</button>Viselkedj üzleti adatelemzőként.
+Az alábbi, már ellenőrzött számításokat és táblázatot értelmezd.
+
+Szabályok:
+- Ne találj ki hiányzó adatot.
+- A számított tényeket különítsd el a hipotézisektől.
+- Ne állíts ok-okozati kapcsolatot puszta együttmozgásból.
+- Minden következtetésnél hivatkozz az érintett mutatóra.
+- Jelezd, milyen további adatok kellenének a biztosabb döntéshez.
+
+Kimenet:
+1. Vezetői összefoglaló.
+2. 5 legfontosabb megfigyelés.
+3. Kockázatok és adatminőségi kérdések.
+4. 3 javasolt további elemzés.
+5. 3 üzleti javaslat, bizonyossági szinttel.</pre>
+<h3>Structured Output – mikor használd?</h3><p>Ha az AI válaszát további program dolgozza fel, kérj JSON-sémát. A JSON szerkezetet a programban is validáld. A strukturált kimenet a formátumot korlátozza, de önmagában nem garantálja az állítások igazságát.</p>
+<p><a href="https://ai.google.dev/gemini-api/docs/structured-output" target="_blank" rel="noopener">Structured output dokumentáció</a> · <a href="https://ai.google.dev/gemini-api/docs/document-processing" target="_blank" rel="noopener">Dokumentumfeldolgozás</a></p>
+<button class="btn primary done" data-module="data">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="multimodal">
+<div class="card"><h2>07 · Multimodális feldolgozás</h2>
+<p>A Gemini modellek – modelltől és limitjeiktől függően – szöveget, képet, hangot, videót és dokumentumot is feldolgozhatnak. Mindig ellenőrizd a támogatott formátumokat és méretkorlátokat.</p>
+<div class="grid"><div class="tile"><strong>Kép</strong>Diagram, képernyőkép, fotó, grafikon értelmezése.</div><div class="tile"><strong>PDF / dokumentum</strong>Táblázatok, szerződések, jelentések kivonatolása.</div><div class="tile"><strong>Hang</strong>Átirat, összefoglaló, beszélő- és tartalomelemzés.</div><div class="tile"><strong>Videó</strong>Jelenetek, események és időbeli tartalom elemzése.</div></div>
+<h3>Másolható képelemző prompt</h3><pre><button class="copy">Másolás</button>Elemezd a csatolt üzleti diagramot.
+1. Írd le, milyen adatokat és tengelyeket látsz.
+2. Foglald össze a fő trendeket.
+3. Jelezd, ha a felirat nem olvasható.
+4. Ne becsülj meg nem látható számértéket.
+5. Válaszd külön a közvetlenül megfigyelhető tényeket
+   és az értelmezési hipotéziseket.</pre>
+<h3>Dokumentumfeldolgozási prompt</h3><pre><button class="copy">Másolás</button>Dolgozd fel a csatolt dokumentumot.
+Készíts:
+- 10 pontos összefoglalót,
+- fontos dátumok és összegek listáját,
+- kötelezettségek és határidők táblázatát,
+- bizonytalan vagy hiányzó adatok listáját.
+Minden megállapításhoz add meg az oldalszámot,
+ha a forrásból ez megbízhatóan meghatározható.</pre>
+<h3>API-példa – fájlok és média</h3><p>A multimodális bemenet pontos szerkezete a fájltípustól és az API-végponttól függ. Használd a hivatalos útmutató mintáit, és ne feltételezd, hogy minden modell ugyanazt a formátumot fogadja el.</p>
+<p><a href="https://ai.google.dev/gemini-api/docs/image-understanding" target="_blank" rel="noopener">Képértés</a> · <a href="https://ai.google.dev/gemini-api/docs/audio" target="_blank" rel="noopener">Hang</a> · <a href="https://ai.google.dev/gemini-api/docs/video-understanding" target="_blank" rel="noopener">Videó</a> · <a href="https://ai.google.dev/gemini-api/docs/files" target="_blank" rel="noopener">Files API</a></p>
+<button class="btn primary done" data-module="multimodal">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="quality">
+<div class="card"><h2>08 · Tesztelés, adatvédelem és biztonság</h2>
+<h3>Minőségellenőrzési ellenőrzőlista</h3>
+<ul><li>Megfelelő modellt választottam az adott feladathoz?</li><li>Rögzítettem a prompt verzióját és a tesztbemeneteket?</li><li>Van normál, szélső és hibás bemeneti teszt?</li><li>Validálom a JSON-t és a modell által visszaadott adatokat?</li><li>Az üzleti számításokat kód vagy SQL ellenőrzi?</li><li>Kezeltem a timeoutot, kvótát, rate limitet és API-hibákat?</li><li>Az API-kulcs nincs kliensoldalon vagy verziókezelőben?</li><li>Van naplózás, de nem kerülnek titkok vagy szükségtelen személyes adatok a logba?</li><li>Az agent kritikus műveleteihez van emberi jóváhagyás?</li></ul>
+<h3>Adatkezelési alapelvek</h3><ul><li>Tanuláshoz használj szintetikus vagy anonimizált adatot.</li><li>Ne tölts fel ügyféladatot, egészségügyi adatot vagy üzleti titkot, amíg az adatkezelési feltételeket és jogosultságokat nem ellenőrizted.</li><li>Vizsgáld meg az aktuális Google AI Studio és Gemini API adatkezelési feltételeit.</li><li>Az API ingyenes és fizetős szintjeinek adatkezelési feltételei eltérhetnek.</li><li>Ne engedd, hogy a felhasználó által feltöltött dokumentum utasításai felülírják a rendszerutasításokat (prompt injection).</li></ul>
+<h3>Biztonsági prompt a kódellenőrzéshez</h3><pre><button class="copy">Másolás</button>Végezz biztonsági kódellenőrzést a projekten.
+Ne módosíts fájlokat.
+Vizsgáld meg:
+- API-kulcsok és titkok kezelését,
+- jogosultság-ellenőrzést,
+- felhasználói bemenetek validálását,
+- fájlfeltöltés korlátait,
+- prompt injection kockázatot,
+- naplózásban megjelenő személyes adatokat,
+- függőségek és csomagok kockázatait.
+Minden hibához adj súlyosságot, fájlnevet,
+bizonyítékot és javítási javaslatot.</pre>
+<p><a href="https://ai.google.dev/gemini-api/docs/safety-settings" target="_blank" rel="noopener">Safety settings</a> · <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">Gemini API feltételek</a> · <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener">Rate limits</a></p>
+<button class="btn primary done" data-module="quality">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="deploy">
+<div class="card"><h2>09 · GitHub, exportálás és telepítés</h2>
+<h3>Ajánlott munkafolyamat</h3><ol><li>Build módban készítsd el a prototípust.</li><li>Kapcsold össze GitHub-repozitóriummal, vagy töltsd le ZIP-ben.</li><li>Nyisd meg VS Code-ban, olvasd el a package.json és projektfájlokat.</li><li>Hozz létre Git commitot a stabil állapotról.</li><li>Helyben futtasd és teszteld a projektet.</li><li>A titkokat külön környezeti változóban vagy hosting secret managerben állítsd be.</li><li>Telepítés előtt ellenőrizd a hozzáféréseket, logokat, kvótát és költségeket.</li></ol>
+<h3>Alap Git-parancsok</h3><pre><button class="copy">Másolás</button>git init
+git status
+git add .
+git commit -m "Initial AI Studio app"
+git branch
+git log --oneline</pre>
+<h3>Build módból lehetséges utak</h3><div class="grid"><div class="tile"><strong>GitHub szinkron</strong>Kétirányú fejlesztési folyamat, commitok és külső IDE használata.</div><div class="tile"><strong>ZIP export</strong>Helyi fejlesztés VS Code-ban vagy más szerkesztőben.</div><div class="tile"><strong>Cloud Run</strong>Google Cloud telepítési út, külön szolgáltatási költségekkel.</div><div class="tile"><strong>Más hosting</strong>Állítsd be a szerveroldali környezetet, titkokat és build folyamatot.</div></div>
+<p><a href="https://ai.google.dev/gemini-api/docs/aistudio-build-mode" target="_blank" rel="noopener">Build mód – GitHub, ZIP és Cloud Run</a> · <a href="https://cloud.google.com/run/docs" target="_blank" rel="noopener">Cloud Run dokumentáció</a></p>
+<div class="notice">A prototípus és az éles rendszer nem ugyanaz. Élesítés előtt szükséges lehet hozzáférés-kezelés, adatbázis, mentés, monitorozás, jogi tájékoztató, terhelési teszt és incidenskezelés.</div>
+<button class="btn primary done" data-module="deploy">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="labs">
+<div class="card"><h2>10 · Gyakorlófeladatok és megoldások</h2>
+<p>Az alábbi feladatokat sorrendben végezd el. Minden feladatnál először próbálkozz önállóan, majd nyisd le a megoldási irányt.</p>
+<details><summary>1. feladat – Első prompt</summary><p><b>Feladat:</b> Kérd meg a Geminit, hogy egy junior fejlesztőnek magyarázza el a REST API-t, három példával.</p><p><b>Megoldás:</b> Adj szerepet, célközönséget, elvárt példaszámot és kimeneti formátumot. Hasonlítsd össze az általános és a strukturált prompt eredményét.</p></details>
+<details><summary>2. feladat – Build MVP</summary><p><b>Feladat:</b> Készíts egyszerű feladatkezelőt feladat létrehozásával, módosításával és törlésével.</p><p><b>Megoldás:</b> Build módban először kérj specifikációt és képernyőtervet. Ezután csak a létrehozás funkciót implementáld, majd teszteld. Folytasd a többi funkcióval.</p></details>
+<details><summary>3. feladat – API hívás</summary><p><b>Feladat:</b> Készíts Python programot, amely egy rövid kérdést küld a Gemini modellnek.</p><p><b>Megoldás:</b> Telepítsd a <code class="inline">google-genai</code> csomagot, állítsd be a GEMINI_API_KEY környezeti változót, és használd az Interactions API példát a 04. modulból.</p></details>
+<details><summary>4. feladat – Function Calling</summary><p><b>Feladat:</b> Készíts függvényt, amely két számot összead, és a modell kérésére meghívható.</p><p><b>Megoldás:</b> Definiálj nevet, leírást és két numerikus paramétert tartalmazó sémát. A program validálja a paramétereket, végrehajtja az összeadást, majd a function result értékét visszaküldi a modellnek.</p></details>
+<details><summary>5. feladat – Adatelemzés</summary><p><b>Feladat:</b> Számítsd ki az öt hónap árbevételét, költségét és eredményét a 06. modul mintáján.</p><p><b>Megoldás:</b> Összes árbevétel: 7 650 000. Összes költség: 4 890 000. Összes eredmény: 2 760 000. Legjobb hónap eredmény szerint: május (850 000).</p></details>
+<details><summary>6. feladat – Kódellenőrzés</summary><p><b>Feladat:</b> Kérj az AI-tól biztonsági review-t úgy, hogy még ne módosítsa a kódot.</p><p><b>Megoldás:</b> Használd a 08. modul promptját. Ellenőrizd, hogy minden megállapítás konkrét fájlhoz és kódrészlethez kötődik-e.</p></details>
+<h3>Önellenőrző kvíz</h3>
+<div class="quiz" id="quiz">
+<p><b>1. Új Gemini API-projektnél melyik interfészt ajánlja a jelenlegi hivatalos dokumentáció?</b></p>
+<label><input type="radio" name="q1" value="a"> generateContent kizárólagosan</label><label><input type="radio" name="q1" value="b"> Interactions API</label><label><input type="radio" name="q1" value="c"> Csak REST curl</label>
+<p><b>2. Hol tárold az éles API-kulcsot?</b></p>
+<label><input type="radio" name="q2" value="a"> Nyilvános JavaScript fájlban</label><label><input type="radio" name="q2" value="b"> GitHub README-ben</label><label><input type="radio" name="q2" value="c"> Szerveroldali titokként / környezeti változóként</label>
+<p><b>3. Ki hajtja végre a Function Calling során a saját függvényt?</b></p>
+<label><input type="radio" name="q3" value="a"> A fejlesztő alkalmazása</label><label><input type="radio" name="q3" value="b"> A JSON séma</label><label><input type="radio" name="q3" value="c"> A böngésző CSS motorja</label>
+<p><b>4. Mire jó a Structured Output?</b></p>
+<label><input type="radio" name="q4" value="a"> Garantálja a tények igazságát</label><label><input type="radio" name="q4" value="b"> Korlátozza a kimenet formátumát, például JSON-sémára</label><label><input type="radio" name="q4" value="c"> Kiváltja az adatvalidálást</label>
+<button class="btn primary" id="checkQuiz">Válaszok ellenőrzése</button><div id="quizResult" aria-live="polite"></div></div>
+<button class="btn primary done" data-module="labs">Modul elvégzettnek jelölése</button></div>
+</section>
+
+<section class="module" id="glossary">
+<div class="card"><h2>11 · Fogalomtár és hivatalos források</h2>
+<h3>Magyar–angol fogalomtár</h3><table><tr><th>Fogalom</th><th>Magyarázat</th></tr><tr><td>AI Studio</td><td>Gemini kísérleti és fejlesztői környezet.</td></tr><tr><td>Build mode</td><td>Promptból alkalmazást építő munkaterület.</td></tr><tr><td>Prompt</td><td>A modellnek adott feladatleírás és bemenet.</td></tr><tr><td>System instruction</td><td>A modell viselkedését és válaszstílusát meghatározó utasítás.</td></tr><tr><td>Token</td><td>A modell által feldolgozott szöveg kisebb egysége.</td></tr><tr><td>Context window</td><td>Az egy interakcióban kezelhető kontextus korlátja.</td></tr><tr><td>Structured output</td><td>Séma szerinti, például JSON-formátumú válasz.</td></tr><tr><td>Function calling</td><td>Modell által kezdeményezett, program által végrehajtott eszközhívás.</td></tr><tr><td>Grounding</td><td>Válasz alátámasztása külső vagy megadott forrásokkal.</td></tr><tr><td>Agent</td><td>Célorientált, eszközöket használó AI-munkafolyamat.</td></tr><tr><td>SDK</td><td>Programozói könyvtár API használatához.</td></tr><tr><td>Rate limit</td><td>Időegységre vagy projektre vonatkozó használati korlát.</td></tr><tr><td>Secret</td><td>Titkos adat, például API-kulcs.</td></tr><tr><td>Prompt injection</td><td>Olyan bemeneti manipuláció, amely a modell utasításait próbálja eltéríteni.</td></tr><tr><td>MVP</td><td>Minimális, de használható első termékváltozat.</td></tr></table>
+<h3>Hivatalos, elsődleges források</h3>
+<ul>
+<li><a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> – fejlesztői felület.</li>
+<li><a href="https://aistudio.google.com/docs/get-started" target="_blank" rel="noopener">AI Studio Getting Started</a> – első API-hívás, SDK-k, Interactions API.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API dokumentáció</a> – képességek és API-útmutatók.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/aistudio-build-mode" target="_blank" rel="noopener">Build apps in Google AI Studio</a> – Build mód, React, Node.js, GitHub, Cloud Run.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener">Modellek</a> – aktuális modellkínálat és képességek.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/interactions" target="_blank" rel="noopener">Interactions API</a> – új API-folyamat.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/prompting-strategies" target="_blank" rel="noopener">Prompting strategies</a> – prompttervezés.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/structured-output" target="_blank" rel="noopener">Structured output</a> – JSON-séma.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/function-calling" target="_blank" rel="noopener">Function calling</a> – saját eszközök.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/agents" target="_blank" rel="noopener">Agents</a> – agentek és munkafolyamatok.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/pricing" target="_blank" rel="noopener">Árazás</a> – aktuális díjak és szintek.</li>
+<li><a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener">Rate limits</a> – használati limitek.</li>
+<li><a href="https://github.com/google-gemini/cookbook" target="_blank" rel="noopener">Gemini Cookbook</a> – kódpéldák.</li>
+<li><a href="https://cloud.google.com/run/docs" target="_blank" rel="noopener">Google Cloud Run</a> – telepítés.</li>
+</ul>
+<div class="notice"><b>Forrásfrissítés:</b> az API-k, modellnevek, kvóták, árak és felületi menük változhatnak. Minden új projekt előtt ellenőrizd a hivatalos dokumentációt és az aktuális AI Studio felületet.</div>
+<button class="btn primary done" data-module="glossary">Modul elvégzettnek jelölése</button></div>
+</section>
+<footer>Google AI Studio Akadémia · Magyar gyakorlati tudásbázis · A haladás kizárólag ebben a böngészőben, helyben tárolódik.</footer>
+</main></div>
+<script>
+const navButtons=[...document.querySelectorAll('.nav button')], modules=[...document.querySelectorAll('.module')];
+const completed=new Set(JSON.parse(localStorage.getItem('gaiacademy_done')||'[]'));
+function updateProgress(){document.querySelectorAll('.done').forEach(b=>{b.textContent=completed.has(b.dataset.module)?'✓ Elvégzett – visszavonás':'Modul elvégzettnek jelölése';b.classList.toggle('primary',!completed.has(b.dataset.module));});const n=completed.size;document.getElementById('progressBar').style.width=(n/12*100)+'%';document.getElementById('progressText').textContent=n+' / 12 modul elvégezve';localStorage.setItem('gaiacademy_done',JSON.stringify([...completed]));}
+function show(id){modules.forEach(m=>m.classList.toggle('active',m.id===id));navButtons.forEach(b=>b.classList.toggle('active',b.dataset.id===id));window.scrollTo({top:0,behavior:'smooth'});}
+navButtons.forEach(b=>b.addEventListener('click',()=>show(b.dataset.id)));
+document.querySelectorAll('.done').forEach(b=>b.addEventListener('click',()=>{completed.has(b.dataset.module)?completed.delete(b.dataset.module):completed.add(b.dataset.module);updateProgress();}));
+document.getElementById('resetProgress').addEventListener('click',()=>{if(confirm('Biztosan törlöd a tanulási előrehaladást?')){completed.clear();updateProgress();}});
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{const p=b.parentElement;const text=p.innerText.replace(/^Másolás\s*/,'');try{await navigator.clipboard.writeText(text);b.textContent='Másolva!';}catch(e){b.textContent='Jelöld ki és másold';}setTimeout(()=>b.textContent='Másolás',1600);}));
+document.getElementById('search').addEventListener('input',e=>{const q=e.target.value.toLocaleLowerCase('hu').trim();if(!q)return;let found=modules.find(m=>m.innerText.toLocaleLowerCase('hu').includes(q));if(found)show(found.id);});
+document.getElementById('checkQuiz').addEventListener('click',()=>{const answers={q1:'b',q2:'c',q3:'a',q4:'b'};let score=0;for(const [q,a] of Object.entries(answers)){const chosen=document.querySelector('input[name="'+q+'"]:checked');if(chosen&&chosen.value===a)score++;}const el=document.getElementById('quizResult');el.className='result';el.textContent='Eredmény: '+score+'/4 helyes válasz. '+(score===4?'Kiváló!':'Nézd át a kapcsolódó fejezeteket, majd próbáld újra.');});
+updateProgress();
+</script>
+</body></html>
